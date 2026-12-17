@@ -164,14 +164,22 @@ export function LayoutShell({ children }: LayoutShellProps) {
   return (
     <div
       className="min-h-screen flex bg-background text-on-background print-reset"
-      style={{
-        backgroundImage:
-          'radial-gradient(ellipse 75% 35% at 50% -5%, rgba(10, 132, 255, 0.09), transparent 70%)',
-      }}
+      style={
+        isAdminView
+          ? {
+              backgroundImage:
+                'radial-gradient(ellipse 75% 35% at 50% -5%, rgba(10, 132, 255, 0.09), transparent 70%)',
+            }
+          : { backgroundColor: '#0b0b0d' }
+      }
     >
       {/* Collapsible Sidebar — HIDDEN on Master Admin Canvas before entering a batch */}
       {!isMasterAdminCanvas && sidebarVisible && (
-        <aside className="hidden lg:flex w-[256px] shrink-0 apple-chrome-bar border-r border-white/[0.08] min-h-screen flex-col justify-between p-3.5 sticky top-0 h-screen">
+        <aside
+          className={`hidden lg:flex w-[256px] shrink-0 border-r border-white/[0.08] min-h-screen flex-col justify-between p-3.5 sticky top-0 h-screen ${
+            isAdminView ? 'apple-chrome-bar' : 'bg-[#0e0e10]'
+          }`}
+        >
           <div className="flex flex-col gap-5 overflow-y-auto no-scrollbar">
             <button
               type="button"
@@ -360,7 +368,11 @@ export function LayoutShell({ children }: LayoutShellProps) {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Desktop Top Toolbar */}
-        <header className="hidden lg:flex h-[56px] sticky top-0 z-20 border-b border-white/[0.08] px-6 xl:px-8 items-center justify-between apple-chrome-bar shrink-0">
+        <header
+          className={`hidden lg:flex h-[56px] sticky top-0 z-20 border-b border-white/[0.08] px-6 xl:px-8 items-center justify-between shrink-0 ${
+            isAdminView ? 'apple-chrome-bar' : 'bg-[#0e0e10]'
+          }`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             {isMasterAdminCanvas ? (
               <button
@@ -533,7 +545,11 @@ export function LayoutShell({ children }: LayoutShellProps) {
         </header>
 
         {/* Mobile Header */}
-        <header className="lg:hidden h-[56px] sticky top-0 z-30 apple-chrome-bar border-b border-white/[0.08] px-3 sm:px-4 flex items-center justify-between gap-2">
+        <header
+          className={`lg:hidden h-[56px] sticky top-0 z-30 border-b border-white/[0.08] px-3 sm:px-4 flex items-center justify-between gap-2 ${
+            isAdminView ? 'apple-chrome-bar' : 'bg-[#0e0e10]'
+          }`}
+        >
           <div className="flex items-center gap-1.5 min-w-0">
             {canShowTopBackButton && (
               <AnimatedBackButton

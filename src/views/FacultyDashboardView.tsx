@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -156,319 +155,291 @@ export function FacultyDashboardView() {
 
   if (!activeBatch) {
     return (
-      <div className="apple-card rounded-[20px] p-8 text-center">
-        <p className="text-[14px] text-text-secondary">
-          Select an academic batch from the top bar to inspect students and evaluate marks.
-        </p>
+      <div className="staff-console">
+        <div className="staff-panel p-8 text-center text-[13px] text-[var(--sc-muted)]">
+          Select a batch from the top bar to view students and evaluate marks.
+        </div>
       </div>
     );
   }
 
+  const filterTabs = [
+    { id: 'all', label: 'All' },
+    { id: 'pending', label: 'Needs grading' },
+    { id: 'submitted_form', label: 'Form submitted' },
+    { id: 'graded', label: 'Graded' },
+  ] as const;
+
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+    <div className="staff-console flex flex-col gap-5">
+      {/* Page header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="min-w-0">
-          <span className="text-[12.5px] font-medium text-[#0A84FF] block truncate">
+          <p className="text-[12px] text-[var(--sc-muted)] truncate">
+            {activeBatch.name}
+            <span className="text-[var(--sc-dim)]"> / </span>
             {matchedFaculty ? `${matchedFaculty.name} · ${matchedFaculty.designation}` : 'Staff Evaluator'}
-          </span>
-          <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5 truncate">
-            {activeBatch.name} · Students
-          </h1>
-          <p className="text-[13px] sm:text-[13.5px] text-text-secondary mt-0.5">
-            Review student submissions, download files, and enter marks.
           </p>
+          <h1 className="text-[22px] font-semibold tracking-[-0.01em] mt-1">Student Details</h1>
         </div>
 
         {reviews.length > 0 && (
-          <select
-            aria-label="Select review"
-            value={selectedReview?.id || ''}
-            onChange={(e) => setSelectedReviewId(e.target.value)}
-            className="w-full sm:w-auto rounded-[11px] bg-black/50 border border-white/[0.12] px-3.5 py-2.5 text-[13.5px] text-on-surface min-h-[44px]"
-          >
-            {reviews.map((rev) => (
-              <option key={rev.id} value={rev.id}>
-                {rev.title} ({rev.totalMaxMarks} marks)
-              </option>
-            ))}
-          </select>
+          <label className="flex flex-col gap-1.5 sm:min-w-[260px]">
+            <span className="staff-label">Review</span>
+            <select
+              aria-label="Select review"
+              value={selectedReview?.id || ''}
+              onChange={(e) => setSelectedReviewId(e.target.value)}
+              className="staff-input"
+            >
+              {reviews.map((rev) => (
+                <option key={rev.id} value={rev.id}>
+                  {rev.title} ({rev.totalMaxMarks} marks)
+                </option>
+              ))}
+            </select>
+          </label>
         )}
       </div>
 
       {!selectedReview?.evaluationOpen && (
         <div
           role="status"
-          className="rounded-[14px] bg-warning/10 border border-warning/30 px-4 py-3 flex items-start gap-2.5 text-[13px] text-warning"
+          className="rounded-[8px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 flex items-start gap-2 text-[12.5px] text-amber-300"
         >
-          <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+          <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           <span>
-            Evaluation is <strong>OFF</strong> for this review. You can inspect student details and documents; mark entry is locked.
+            Evaluation is <strong>OFF</strong> for this review. Student details and documents are viewable; mark entry is locked.
           </span>
         </div>
       )}
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="apple-card rounded-[16px] p-3.5 sm:p-5">
-          <span className="text-[11.5px] sm:text-[12px] text-text-secondary">Students</span>
-          <p className="text-[24px] sm:text-[28px] font-semibold font-mono tabular-nums text-on-surface mt-1">
-            {stats.totalStudents}
-          </p>
+      {/* Summary strip */}
+      <div className="staff-panel overflow-hidden grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/[0.07]">
+        <div className="bg-[var(--sc-panel)] px-4 py-3.5">
+          <span className="staff-label">Students</span>
+          <p className="text-[20px] font-semibold font-mono tabular-nums mt-1">{stats.totalStudents}</p>
         </div>
-        <div className="apple-card rounded-[16px] p-3.5 sm:p-5">
-          <span className="text-[11.5px] sm:text-[12px] text-text-secondary">Forms Submitted</span>
-          <p className="text-[24px] sm:text-[28px] font-semibold font-mono tabular-nums text-on-surface mt-1">
-            {stats.submittedForms}
-          </p>
+        <div className="bg-[var(--sc-panel)] px-4 py-3.5">
+          <span className="staff-label">Forms submitted</span>
+          <p className="text-[20px] font-semibold font-mono tabular-nums mt-1">{stats.submittedForms}</p>
         </div>
-        <div className="apple-card rounded-[16px] p-3.5 sm:p-5">
-          <span className="text-[11.5px] sm:text-[12px] text-text-secondary">Your Grades</span>
-          <p className="text-[24px] sm:text-[28px] font-semibold font-mono tabular-nums text-success mt-1">
+        <div className="bg-[var(--sc-panel)] px-4 py-3.5">
+          <span className="staff-label">Your grades</span>
+          <p className="text-[20px] font-semibold font-mono tabular-nums mt-1">
             {stats.mySubmitted}
+            <span className="text-[12px] font-normal text-[var(--sc-dim)]"> / {stats.totalStudents}</span>
           </p>
           {stats.myDrafts > 0 && (
-            <span className="text-[11px] text-warning">{stats.myDrafts} draft</span>
+            <p className="text-[11.5px] text-amber-300 mt-0.5">{stats.myDrafts} draft saved</p>
           )}
         </div>
-        <div className="apple-card rounded-[16px] p-3.5 sm:p-5">
-          <span className="text-[11.5px] sm:text-[12px] text-text-secondary">Your Average</span>
-          <p className="text-[24px] sm:text-[28px] font-semibold font-mono tabular-nums text-[#0A84FF] mt-1">
+        <div className="bg-[var(--sc-panel)] px-4 py-3.5">
+          <span className="staff-label">Your average</span>
+          <p className="text-[20px] font-semibold font-mono tabular-nums mt-1">
             {stats.avg !== null ? formatScore(stats.avg) : '—'}
+            {selectedReview && (
+              <span className="text-[12px] font-normal text-[var(--sc-dim)]"> / {selectedReview.totalMaxMarks}</span>
+            )}
           </p>
-          {selectedReview && (
-            <span className="text-[11px] text-text-secondary font-mono">
-              out of {selectedReview.totalMaxMarks}
-            </span>
-          )}
         </div>
       </div>
 
-      {/* Student Card Grid */}
+      {/* Student list */}
       {!selectedReview ? (
-        <div className="apple-card rounded-[20px] p-8 text-center text-[14px] text-text-secondary">
+        <div className="staff-panel p-8 text-center text-[13px] text-[var(--sc-muted)]">
           No reviews created for {activeBatch.name} yet.
         </div>
       ) : (
-        <section className="apple-card rounded-[20px] p-3.5 sm:p-6 flex flex-col gap-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="relative flex-1 lg:max-w-md">
-              <Search className="w-4 h-4 text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search Reg. No., name, project, or guide..."
-                className="w-full min-h-[44px] rounded-[11px] bg-black/45 border border-white/[0.12] pl-9 pr-3.5 py-2 text-[14px] text-on-surface"
-              />
+        <section className="staff-panel">
+          <div className="staff-panel-head flex-col sm:flex-row sm:items-center gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold truncate">{selectedReview.title}</h2>
+              <p className="text-[12px] text-[var(--sc-muted)] mt-0.5">
+                {filteredStudents.length} of {activeStudents.length} students
+              </p>
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'pending', label: 'Needs Grading' },
-                  { id: 'submitted_form', label: 'Form Submitted' },
-                  { id: 'graded', label: 'Graded' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilterMode(tab.id)}
-                  className={`min-h-[40px] px-3.5 rounded-[10px] text-[12.5px] font-medium whitespace-nowrap shrink-0 transition-colors ${
-                    filterMode === tab.id
-                      ? 'bg-[#0A84FF] text-white'
-                      : 'bg-white/[0.05] text-text-secondary hover:text-on-surface'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <div className="relative sm:w-[240px]">
+                <Search className="w-3.5 h-3.5 text-[var(--sc-dim)] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search reg. no., name, project…"
+                  className="staff-input pl-8"
+                />
+              </div>
+
+              <div className="inline-flex rounded-[8px] border border-white/[0.1] bg-black/30 p-0.5 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filter students">
+                {filterTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={filterMode === tab.id}
+                    onClick={() => setFilterMode(tab.id)}
+                    className={`h-[34px] px-3 rounded-[6px] text-[12px] font-medium whitespace-nowrap transition-colors ${
+                      filterMode === tab.id
+                        ? 'bg-white/[0.1] text-white'
+                        : 'text-[var(--sc-muted)] hover:text-white'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           {filteredStudents.length === 0 ? (
-            <div className="apple-surface-inset rounded-[14px] p-6 text-center text-[13.5px] text-text-secondary">
+            <div className="p-8 text-center text-[13px] text-[var(--sc-muted)]">
               No students match the current filter.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3.5 sm:gap-4">
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">
               {filteredStudents.map((student) => {
                 const sub = submissionsByStudent.get(student.id);
                 const myEval = myEvalsByStudent.get(student.id);
                 const studentAbsent = evaluationStarted && !sub;
                 const isHalfRegistered = student.registrationStatus === 'Pending';
                 const canEvaluate =
-                  selectedReview?.evaluationOpen === true &&
+                  selectedReview.evaluationOpen === true &&
                   myEval?.status !== 'Submitted' &&
                   !studentAbsent;
+                const docs = docsByStudent.get(student.id) ?? [];
 
                 return (
                   <article
                     key={student.id}
-                    className="apple-surface-inset rounded-[16px] p-4 flex flex-col justify-between gap-3.5"
+                    className="rounded-[8px] border border-white/[0.09] bg-[var(--sc-card)] p-4 flex flex-col gap-3"
                   >
-                    <div className="flex flex-col gap-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap text-[12px]">
-                            <span className="font-mono font-semibold text-[#0A84FF]">
-                              {displayRegNo(student.regNo)}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-mono text-[12px] font-medium text-[var(--sc-muted)]">
+                            {displayRegNo(student.regNo)}
+                          </span>
+                          {myEval?.status === 'Submitted' ? (
+                            <span className="staff-chip staff-chip-success">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Graded
                             </span>
-                            <span className="text-white/20">·</span>
-                            <span
-                              className={`inline-flex items-center gap-1 font-medium ${
-                                myEval?.status === 'Submitted'
-                                  ? 'text-success'
-                                  : myEval
-                                  ? 'text-warning'
-                                  : studentAbsent
-                                  ? 'text-danger'
-                                  : 'text-text-secondary'
-                              }`}
+                          ) : myEval ? (
+                            <span className="staff-chip staff-chip-warn">
+                              <Clock className="w-3 h-3" />
+                              Draft
+                            </span>
+                          ) : studentAbsent ? (
+                            <span className="staff-chip staff-chip-danger">
+                              <XCircle className="w-3 h-3" />
+                              Absent
+                            </span>
+                          ) : (
+                            <span className="staff-chip staff-chip-neutral">Pending</span>
+                          )}
+                          {isHalfRegistered && (
+                            <span className="staff-chip staff-chip-warn">Half Registration</span>
+                          )}
+                        </div>
+                        <h3 className="text-[15px] font-semibold mt-1.5 truncate">{student.name}</h3>
+                        <p className="text-[12px] font-mono text-[var(--sc-dim)] truncate">{student.email}</p>
+                      </div>
+
+                      {myEval && (
+                        <div className="text-right shrink-0">
+                          <span className="block text-[17px] font-mono font-semibold tabular-nums">
+                            {formatScore(myEval.totalMarks)}
+                          </span>
+                          <span className="block text-[11px] font-mono text-[var(--sc-dim)]">
+                            / {selectedReview.totalMaxMarks}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <dl className="flex flex-col gap-1 border-t border-white/[0.08] pt-3">
+                      <div className="staff-row">
+                        <dt>Project</dt>
+                        <dd className="truncate">{student.projectTitle || 'Not set'}</dd>
+                      </div>
+                      <div className="staff-row">
+                        <dt>Domain</dt>
+                        <dd className="truncate">{student.projectDomain || 'Not set'}</dd>
+                      </div>
+                      <div className="staff-row">
+                        <dt>Guide</dt>
+                        <dd className="truncate">{student.guideName || 'None'}</dd>
+                      </div>
+                    </dl>
+
+                    <div className="border-t border-white/[0.08] pt-3 flex flex-col gap-1.5 flex-1">
+                      <div className="flex items-center justify-between gap-2 text-[12px]">
+                        <span className={sub ? 'text-[var(--sc-text)]' : 'text-[var(--sc-dim)]'}>
+                          {sub
+                            ? `${sub.uploadedFiles.length} file${sub.uploadedFiles.length === 1 ? '' : 's'} for this review`
+                            : 'No submission for this review'}
+                        </span>
+                        <span className="text-[var(--sc-dim)] shrink-0">
+                          {myEval ? myEval.status : studentAbsent ? 'Absent' : 'Not graded'}
+                        </span>
+                      </div>
+
+                      {sub && sub.uploadedFiles.length > 0 && (
+                        <div className="flex flex-col gap-1">
+                          {sub.uploadedFiles.map((file) => (
+                            <button
+                              key={file.storagePath}
+                              type="button"
+                              onClick={() => handleDownload(file)}
+                              title={`Download ${file.fileName}`}
+                              className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-[6px] border border-white/[0.08] bg-black/20 px-2.5 py-2 text-left hover:border-white/[0.2] hover:bg-white/[0.03] transition-colors"
                             >
-                              {myEval?.status === 'Submitted' ? (
-                                <CheckCircle2 className="w-3 h-3" />
-                              ) : studentAbsent ? (
-                                <XCircle className="w-3 h-3" />
-                              ) : (
-                                <Clock className="w-3 h-3" />
-                              )}
-                              <span>
-                                {myEval?.status === 'Submitted'
-                                  ? 'Graded'
-                                  : myEval
-                                  ? 'Draft'
-                                  : studentAbsent
-                                  ? 'Absent'
-                                  : 'Pending'}
+                              <span className="min-w-0 flex items-center gap-2">
+                                <FileText className="w-3.5 h-3.5 text-[var(--sc-dim)] shrink-0" />
+                                <span className="min-w-0">
+                                  <span className="block truncate text-[12.5px]">{file.fileName}</span>
+                                  <span className="block truncate text-[11px] text-[var(--sc-dim)]">
+                                    {file.fieldLabel}
+                                  </span>
+                                </span>
                               </span>
-                            </span>
-                            {isHalfRegistered && (
-                              <span className="inline-flex items-center rounded-full bg-warning/15 border border-warning/35 px-2 py-0.5 text-[10.5px] font-semibold text-warning">
-                                Half Registration
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="text-[16.5px] font-semibold text-on-surface mt-0.5 truncate">
-                            {student.name}
-                          </h3>
-                          <p className="text-[12px] font-mono text-text-secondary truncate">
-                            {student.email}
-                          </p>
+                              <Download className="w-3.5 h-3.5 text-[var(--sc-muted)] shrink-0" />
+                            </button>
+                          ))}
                         </div>
+                      )}
 
-                        {myEval && (
-                          <div className="text-right shrink-0">
-                            <span className="block text-[18px] font-mono font-semibold tabular-nums text-[#0A84FF]">
-                              {formatScore(myEval.totalMarks)}
-                            </span>
-                            <span className="block text-[10.5px] font-mono text-text-secondary">
-                              / {selectedReview.totalMaxMarks}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="pt-2 border-t border-white/[0.07] text-[12.5px] flex flex-col gap-0.5">
-                        <p className="text-on-surface font-medium truncate">
-                          {student.projectTitle || 'Project title pending'}
-                        </p>
-                        <p className="text-text-secondary truncate">
-                          {student.projectDomain || 'Domain unset'}
-                          {student.guideName ? ` · Guide: ${student.guideName}` : ''}
-                        </p>
-                        {student.mobile && (
-                          <p className="text-text-secondary font-mono truncate">{student.mobile}</p>
-                        )}
-                      </div>
-
-                      <div className="pt-2 border-t border-white/[0.07] flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2 text-[12px]">
-                          <span
-                            className={`inline-flex items-center gap-1 ${
-                              sub ? 'text-success' : 'text-text-secondary'
-                            }`}
-                          >
-                            <FileText className="w-3 h-3 shrink-0" />
-                            <span>
-                              {sub
-                                ? `${sub.uploadedFiles.length} file${sub.uploadedFiles.length === 1 ? '' : 's'}`
-                                : 'No submission'}
-                            </span>
-                          </span>
-                          <span
-                            className={`shrink-0 ${
-                              studentAbsent ? 'text-danger font-semibold' : 'text-text-secondary'
-                            }`}
-                          >
-                            {myEval ? myEval.status : studentAbsent ? 'Absent' : 'Awaiting grade'}
-                          </span>
-                        </div>
-
-                        {sub && sub.uploadedFiles.length > 0 && (
-                          <div className="flex flex-col gap-1.5">
-                            {sub.uploadedFiles.map((file) => (
+                      {docs.length > 0 && (
+                        <details className="mt-0.5">
+                          <summary className="cursor-pointer select-none list-none min-h-[30px] flex items-center text-[12px] text-[var(--sc-muted)] hover:text-white">
+                            All files across reviews ({docs.length})
+                          </summary>
+                          <div className="flex flex-col gap-1 pt-1">
+                            {docs.map((doc) => (
                               <button
-                                key={file.storagePath}
+                                key={`${doc.reviewId}_${doc.file.storagePath}`}
                                 type="button"
-                                onClick={() => handleDownload(file)}
-                                title={`Download ${file.fileName}`}
-                                className="min-h-[44px] inline-flex items-center justify-between gap-2 rounded-[10px] border border-white/[0.1] bg-black/30 px-3 py-2 text-left hover:border-[#0A84FF]/50 hover:bg-[#0A84FF]/10 transition-colors"
+                                onClick={() => handleDownload(doc.file)}
+                                title={`Download ${doc.file.fileName} (${doc.reviewTitle})`}
+                                className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-[6px] border border-white/[0.08] bg-black/20 px-2.5 py-2 text-left hover:border-white/[0.2] hover:bg-white/[0.03] transition-colors"
                               >
-                                <span className="min-w-0 inline-flex items-center gap-2">
-                                  <FileText className="w-4 h-4 text-[#0A84FF] shrink-0" />
+                                <span className="min-w-0 flex items-center gap-2">
+                                  <FileText className="w-3.5 h-3.5 text-[var(--sc-dim)] shrink-0" />
                                   <span className="min-w-0">
-                                    <span className="block truncate text-[12.5px] text-on-surface">
-                                      {file.fileName}
-                                    </span>
-                                    <span className="block truncate text-[10.5px] text-text-secondary">
-                                      {file.fieldLabel}
+                                    <span className="block truncate text-[12px]">{doc.file.fileName}</span>
+                                    <span className="block truncate text-[11px] text-[var(--sc-dim)]">
+                                      {doc.reviewTitle} · {doc.file.fieldLabel}
                                     </span>
                                   </span>
                                 </span>
-                                <Download className="w-4 h-4 text-[#0A84FF] shrink-0" />
+                                <Download className="w-3.5 h-3.5 text-[var(--sc-muted)] shrink-0" />
                               </button>
                             ))}
                           </div>
-                        )}
-
-                        {(() => {
-                          const docs = docsByStudent.get(student.id) ?? [];
-                          if (docs.length === 0) return null;
-                          return (
-                            <details className="rounded-[10px] border border-white/[0.1] bg-black/25 open:bg-black/35">
-                              <summary className="cursor-pointer select-none list-none min-h-[40px] flex items-center px-3 text-[12px] font-medium text-text-secondary hover:text-on-surface">
-                                All review files ({docs.length})
-                              </summary>
-                              <div className="flex flex-col gap-1.5 px-2 pb-2">
-                                {docs.map((doc) => (
-                                  <button
-                                    key={`${doc.reviewId}_${doc.file.storagePath}`}
-                                    type="button"
-                                    onClick={() => handleDownload(doc.file)}
-                                    title={`Download ${doc.file.fileName} (${doc.reviewTitle})`}
-                                    className="min-h-[42px] inline-flex items-center justify-between gap-2 rounded-[9px] border border-white/[0.08] bg-black/30 px-2.5 py-1.5 text-left hover:border-[#0A84FF]/50 hover:bg-[#0A84FF]/10 transition-colors"
-                                  >
-                                    <span className="min-w-0 inline-flex items-center gap-1.5">
-                                      <FileText className="w-3.5 h-3.5 text-[#0A84FF] shrink-0" />
-                                      <span className="min-w-0">
-                                        <span className="block truncate text-[12px] text-on-surface">
-                                          {doc.file.fileName}
-                                        </span>
-                                        <span className="block truncate text-[10.5px] text-text-secondary">
-                                          {doc.reviewTitle} · {doc.file.fieldLabel}
-                                        </span>
-                                      </span>
-                                    </span>
-                                    <Download className="w-3.5 h-3.5 text-[#0A84FF] shrink-0" />
-                                  </button>
-                                ))}
-                              </div>
-                            </details>
-                          );
-                        })()}
-                      </div>
+                        </details>
+                      )}
                     </div>
 
                     <button
@@ -477,13 +448,10 @@ export function FacultyDashboardView() {
                         setSelectedStudentId(student.id);
                         navigate('faculty-evaluate');
                       }}
-                      className={`${
-                        canEvaluate ? 'apple-btn-primary' : 'apple-btn-secondary'
-                      } w-full min-h-[44px] px-4 rounded-[11px] text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5`}
+                      className={`${canEvaluate ? 'staff-btn staff-btn-primary' : 'staff-btn staff-btn-secondary'} w-full`}
                     >
                       <ClipboardCheck className="w-4 h-4" />
-                      <span>{canEvaluate ? 'Evaluate Marks' : 'View Details'}</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <span>{canEvaluate ? 'Evaluate marks' : 'View details'}</span>
                     </button>
                   </article>
                 );

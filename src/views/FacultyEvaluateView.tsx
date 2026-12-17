@@ -11,6 +11,7 @@ import {
   Save,
   Search,
   Send,
+  XCircle,
 } from 'lucide-react';
 import { AppleModal } from '../components/AppleModal';
 import { AnimatedBackButton } from '../components/ui/animated-back-button';
@@ -242,16 +243,20 @@ export function FacultyEvaluateView() {
 
   if (!activeBatch) {
     return (
-      <div className="apple-card rounded-[20px] p-8 text-center text-[14px] text-text-secondary">
-        Select an academic batch to start evaluating students.
+      <div className="staff-console">
+        <div className="staff-panel p-8 text-center text-[13px] text-[var(--sc-muted)]">
+          Select a batch to evaluate students.
+        </div>
       </div>
     );
   }
 
   if (!selectedReview) {
     return (
-      <div className="apple-card rounded-[20px] p-8 text-center text-[14px] text-text-secondary">
-        No reviews configured for {activeBatch.name}.
+      <div className="staff-console">
+        <div className="staff-panel p-8 text-center text-[13px] text-[var(--sc-muted)]">
+          No reviews configured for {activeBatch.name}.
+        </div>
       </div>
     );
   }
@@ -313,6 +318,12 @@ export function FacultyEvaluateView() {
     }
   };
 
+  const handleFileDownload = (file: Parameters<typeof downloadStoredDocument>[0]) => {
+    void downloadStoredDocument(file).catch((err) =>
+      showToast(err instanceof Error ? err.message : 'Unable to download file', 'warning')
+    );
+  };
+
   const currentStudentIndex = selectedStudent
     ? activeStudents.findIndex((s) => s.id === selectedStudent.id)
     : -1;
@@ -323,45 +334,52 @@ export function FacultyEvaluateView() {
       : null;
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+    <div className="staff-console flex flex-col gap-5">
+      {/* Page header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="flex flex-col gap-1 min-w-0">
           <AnimatedBackButton
-            label="Back to Student Details"
+            label="Student Details"
             compactLabel="Back"
             onClick={goBack}
-            className="self-start mb-1 min-h-[38px]"
+            className="self-start mb-1 min-h-[34px]"
           />
-          <span className="text-[12.5px] font-medium text-[#0A84FF] truncate">
-            {activeBatch.name} · {matchedFaculty?.name || 'Staff Evaluator'}
-          </span>
-          <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface truncate">
+          <p className="text-[12px] text-[var(--sc-muted)] truncate">
+            {activeBatch.name}
+            <span className="text-[var(--sc-dim)]"> / </span>
+            {matchedFaculty?.name || 'Staff Evaluator'}
+          </p>
+          <h1 className="text-[22px] font-semibold tracking-[-0.01em] truncate">
             Evaluate — {selectedReview.title}
           </h1>
         </div>
 
-        <select
-          aria-label="Select review"
-          value={selectedReview.id}
-          onChange={(e) => setSelectedReviewId(e.target.value)}
-          className="w-full sm:w-auto rounded-[11px] bg-black/50 border border-white/[0.12] px-3.5 py-2.5 text-[13.5px] text-on-surface min-h-[44px]"
-        >
-          {reviews.map((rev) => (
-            <option key={rev.id} value={rev.id}>
-              {rev.title} ({rev.totalMaxMarks} marks)
-            </option>
-          ))}
-        </select>
+        <label className="flex flex-col gap-1.5 sm:min-w-[260px]">
+          <span className="staff-label">Review</span>
+          <select
+            aria-label="Select review"
+            value={selectedReview.id}
+            onChange={(e) => setSelectedReviewId(e.target.value)}
+            className="staff-input"
+          >
+            {reviews.map((rev) => (
+              <option key={rev.id} value={rev.id}>
+                {rev.title} ({rev.totalMaxMarks} marks)
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
+      {/* Notices */}
       {evaluationPaused && (
         <div
           role="status"
-          className="rounded-[14px] bg-warning/10 border border-warning/30 px-4 py-3 flex items-start gap-2.5 text-[13px] text-warning"
+          className="rounded-[8px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 flex items-start gap-2 text-[12.5px] text-amber-300"
         >
-          <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+          <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           <span>
-            Evaluation is <strong>OFF</strong>. You can view profiles and files; mark entry is locked.
+            Evaluation is <strong>OFF</strong> for this review. You can inspect profiles and files; mark entry is locked.
           </span>
         </div>
       )}
@@ -369,25 +387,24 @@ export function FacultyEvaluateView() {
       {studentAbsent && (
         <div
           role="alert"
-          className="rounded-[14px] bg-danger/10 border border-danger/30 px-4 py-3 flex items-start gap-2.5 text-[13px] text-danger"
+          className="rounded-[8px] border border-red-400/25 bg-red-400/[0.07] px-3.5 py-2.5 flex items-start gap-2 text-[12.5px] text-red-300"
         >
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           <span>
-            <strong>Marked Absent</strong> — no submission was received for {selectedReview.title}.
-            Evaluation is not allowed for absent students.
+            <strong>Marked Absent</strong> — no submission was received for {selectedReview.title}. Evaluation is not allowed for absent students.
           </span>
         </div>
       )}
 
-      {/* Mobile Student Switcher */}
+      {/* Mobile student switcher */}
       {activeStudents.length > 0 && (
-        <div className="lg:hidden apple-card rounded-[16px] p-3 flex items-center gap-2">
+        <div className="lg:hidden staff-panel p-2 flex items-center gap-2">
           <button
             type="button"
             disabled={!prevStudent}
             onClick={() => prevStudent && setSelectedStudentId(prevStudent.id)}
             aria-label="Previous student"
-            className="min-w-[44px] min-h-[44px] rounded-[10px] apple-btn-secondary flex items-center justify-center disabled:opacity-35 shrink-0"
+            className="staff-btn staff-btn-secondary px-2.5 shrink-0 disabled:opacity-40"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -396,7 +413,7 @@ export function FacultyEvaluateView() {
             aria-label="Select student"
             value={selectedStudent?.id || ''}
             onChange={(e) => setSelectedStudentId(e.target.value)}
-            className="flex-1 min-w-0 min-h-[44px] rounded-[10px] bg-black/50 border border-white/[0.12] px-3 text-[13.5px] text-on-surface"
+            className="staff-input flex-1 min-w-0"
           >
             {activeStudents.map((st) => (
               <option key={st.id} value={st.id}>
@@ -410,7 +427,7 @@ export function FacultyEvaluateView() {
             disabled={!nextStudent}
             onClick={() => nextStudent && setSelectedStudentId(nextStudent.id)}
             aria-label="Next student"
-            className="min-w-[44px] min-h-[44px] rounded-[10px] apple-btn-secondary flex items-center justify-center disabled:opacity-35 shrink-0"
+            className="staff-btn staff-btn-secondary px-2.5 shrink-0 disabled:opacity-40"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -418,96 +435,108 @@ export function FacultyEvaluateView() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Desktop Left Student Selector */}
-        <aside className="hidden lg:flex lg:col-span-4 apple-card rounded-[18px] p-3.5 flex-col gap-3 sticky top-[76px]">
-          <div className="relative">
-            <Search className="w-4 h-4 text-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter students..."
-              className="w-full rounded-[10px] bg-black/45 border border-white/[0.12] pl-9 pr-3 py-2 text-[13px] text-on-surface"
-            />
+        {/* Student list */}
+        <aside className="hidden lg:flex lg:col-span-4 staff-panel flex-col sticky top-[76px]">
+          <div className="p-3 flex flex-col gap-2 border-b border-white/[0.08]">
+            <div className="flex items-center justify-between">
+              <span className="staff-label">Students</span>
+              <span className="text-[11.5px] font-mono text-[var(--sc-dim)]">
+                {filteredStudents.length} / {activeStudents.length}
+              </span>
+            </div>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[var(--sc-dim)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter students…"
+                className="staff-input pl-8"
+              />
+            </div>
           </div>
 
-          <div className="flex flex-col gap-1 max-h-[65vh] overflow-y-auto pr-1">
+          <div className="p-1.5 flex flex-col gap-0.5 max-h-[calc(100vh-220px)] overflow-y-auto">
             {filteredStudents.map((st) => {
               const isSelected = selectedStudent?.id === st.id;
               const ev = myEvalsByStudent.get(st.id);
               const hasSub = submittedStudentSet.has(st.id);
+              const absent = evaluationStarted && !hasSub;
 
               return (
                 <button
                   key={st.id}
                   type="button"
                   onClick={() => setSelectedStudentId(st.id)}
-                  className={`w-full text-left rounded-[11px] px-3 py-2.5 transition-colors flex items-center justify-between gap-2 ${
+                  className={`w-full text-left rounded-[6px] px-3 py-2.5 border-l-2 transition-colors flex items-center justify-between gap-2 ${
                     isSelected
-                      ? 'bg-[#0A84FF]/15 border border-[#0A84FF]/40'
-                      : 'hover:bg-white/[0.05] border border-transparent'
+                      ? 'border-[var(--sc-accent)] bg-white/[0.07]'
+                      : 'border-transparent hover:bg-white/[0.04]'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11.5px] font-mono">
-                      <span className="text-[#0A84FF]">{displayRegNo(st.regNo)}</span>
-                      <span className="text-white/20">·</span>
-                      <span className={hasSub ? 'text-success' : 'text-text-secondary'}>
-                        {hasSub ? 'Submitted' : 'No form'}
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11.5px] font-mono text-[var(--sc-dim)]">
+                        {displayRegNo(st.regNo)}
                       </span>
+                      {st.registrationStatus === 'Pending' && (
+                        <span className="staff-chip staff-chip-warn">Half Registration</span>
+                      )}
                     </div>
-                    <p className="text-[13.5px] font-medium text-on-surface truncate">
-                      {st.name}
+                    <p className="text-[13px] font-medium truncate mt-0.5">{st.name}</p>
+                    <p
+                      className={`text-[11.5px] mt-0.5 ${
+                        absent ? 'text-red-300' : hasSub ? 'text-emerald-300' : 'text-[var(--sc-dim)]'
+                      }`}
+                    >
+                      {absent ? 'Absent' : hasSub ? 'Submitted' : 'No submission'}
                     </p>
                   </div>
 
-                  {ev && (
-                    <span
-                      className={`text-[12px] font-mono tabular-nums shrink-0 ${
-                        ev.status === 'Submitted' ? 'text-success' : 'text-warning'
-                      }`}
-                    >
+                  {ev ? (
+                    <span className="text-[12px] font-mono tabular-nums shrink-0 text-[var(--sc-text)]">
                       {formatScore(ev.totalMarks)}
                     </span>
-                  )}
+                  ) : absent ? (
+                    <XCircle className="w-3.5 h-3.5 text-red-300 shrink-0" />
+                  ) : null}
                 </button>
               );
             })}
           </div>
         </aside>
 
-        {/* Right Dossier & Grading */}
+        {/* Student record + evaluation */}
         {!selectedStudent ? (
-          <div className="lg:col-span-8 apple-card rounded-[20px] p-8 text-center text-[14px] text-text-secondary">
+          <div className="lg:col-span-8 staff-panel p-8 text-center text-[13px] text-[var(--sc-muted)]">
             No active students in this batch yet.
           </div>
         ) : (
-          <div className="lg:col-span-8 flex flex-col gap-5">
-            {/* Student Identity + Submission Dossier */}
-            <section className="apple-card rounded-[20px] p-5 sm:p-6 flex flex-col gap-4">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-3.5">
-                <div>
-                  <div className="flex items-center gap-2 text-[12.5px] font-mono flex-wrap">
-                    <span className="text-[#0A84FF]">{displayRegNo(selectedStudent.regNo)}</span>
-                    <span className="text-white/20">·</span>
-                    <span className="text-text-secondary">{selectedStudent.email}</span>
+          <div className="lg:col-span-8 flex flex-col gap-4">
+            {/* Student record */}
+            <section className="staff-panel">
+              <div className="px-4 py-3.5 flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08]">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap text-[12px]">
+                    <span className="font-mono font-medium text-[var(--sc-muted)]">
+                      {displayRegNo(selectedStudent.regNo)}
+                    </span>
+                    <span className="font-mono text-[var(--sc-dim)] truncate">
+                      {selectedStudent.email}
+                    </span>
                     {selectedStudent.mobile && (
-                      <>
-                        <span className="text-white/20">·</span>
-                        <span className="text-text-secondary">{selectedStudent.mobile}</span>
-                      </>
+                      <span className="font-mono text-[var(--sc-dim)]">{selectedStudent.mobile}</span>
                     )}
                     {isHalfRegistered && (
-                      <span className="inline-flex items-center rounded-full bg-warning/15 border border-warning/35 px-2 py-0.5 font-sans text-[10.5px] font-semibold text-warning">
-                        Half Registration
-                      </span>
+                      <span className="staff-chip staff-chip-warn">Half Registration</span>
+                    )}
+                    {studentAbsent && (
+                      <span className="staff-chip staff-chip-danger">Absent</span>
                     )}
                   </div>
-                  <h2 className="text-[20px] font-semibold text-on-surface mt-0.5">
-                    {selectedStudent.name}
-                  </h2>
-                  <p className="text-[13.5px] text-text-secondary mt-0.5">
-                    {selectedStudent.projectTitle || 'Project title pending'}
+                  <h2 className="text-[18px] font-semibold mt-1">{selectedStudent.name}</h2>
+                  <p className="text-[12.5px] text-[var(--sc-muted)] mt-0.5">
+                    {selectedStudent.projectTitle || 'Project title not set'}
                     {selectedStudent.projectDomain ? ` · ${selectedStudent.projectDomain}` : ''}
                     {selectedStudent.guideName ? ` · Guide: ${selectedStudent.guideName}` : ''}
                   </p>
@@ -515,448 +544,372 @@ export function FacultyEvaluateView() {
 
                 {existingEvaluation && (
                   <span
-                    className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${
-                      isSubmittedLocked ? 'text-success' : 'text-warning'
+                    className={`staff-chip ${
+                      isSubmittedLocked ? 'staff-chip-success' : 'staff-chip-warn'
                     }`}
                   >
-                    {isSubmittedLocked ? (
-                      <Lock className="w-3.5 h-3.5" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    )}
-                    <span>{existingEvaluation.status}</span>
+                    {isSubmittedLocked ? 'Marks submitted' : 'Draft saved'}
                   </span>
                 )}
               </div>
 
-              {/* Carried Forward Previous Review Fields */}
-              {carriedForwardItems.length > 0 && (
-                <div className="apple-surface-inset rounded-[14px] p-4 flex flex-col gap-2.5">
-                  <div className="flex items-center gap-2 text-[12.5px] font-semibold text-on-surface">
-                    <Lock className="w-3.5 h-3.5 text-[#0A84FF]" />
-                    <span>Carried-Forward Previous Review Record (Read-Only)</span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2.5">
-                    {carriedForwardItems.map((item) => (
-                      <div
-                        key={`${item.sourceReviewId}_${item.fieldId}`}
-                        className="border-t border-white/[0.06] pt-2 first:border-t-0 first:pt-0"
-                      >
-                        <span className="text-[11.5px] text-text-secondary">
-                          {item.sourceReviewTitle} · {item.label}
-                        </span>
-                        <p className="text-[13px] text-on-surface whitespace-pre-wrap mt-0.5">
-                          {item.value}
-                        </p>
-                        {item.fileMeta && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void downloadStoredDocument(item.fileMeta!).catch((err) =>
-                                showToast(
-                                  err instanceof Error ? err.message : 'Unable to download file',
-                                  'warning'
-                                )
+              <div className="p-4 flex flex-col gap-4">
+                {/* Current review submission */}
+                <div className="flex flex-col gap-2.5">
+                  <span className="staff-label">
+                    {selectedReview.title} — student submission
+                  </span>
+                  {!currentSubmission ? (
+                    <p className="text-[13px] text-[var(--sc-muted)]">
+                      No submission received for this review.
+                    </p>
+                  ) : (
+                    <>
+                      {selectedReview.formFields.filter(
+                        (f) => f.type !== 'heading' && f.type !== 'file'
+                      ).length > 0 && (
+                        <dl className="rounded-[8px] border border-white/[0.08] divide-y divide-white/[0.07]">
+                          {selectedReview.formFields
+                            .filter((f) => f.type !== 'heading' && f.type !== 'file')
+                            .map((field) => {
+                              const ans = currentSubmission.answers?.[field.id];
+                              return (
+                                <div key={field.id} className="px-3 py-2.5">
+                                  <dt className="text-[11.5px] text-[var(--sc-dim)]">{field.label}</dt>
+                                  <dd className="text-[13px] whitespace-pre-wrap mt-0.5">
+                                    {ans !== undefined && String(ans).trim() !== '' ? String(ans) : '—'}
+                                  </dd>
+                                </div>
                               );
-                            }}
-                            title="Download this file to your device"
-                            className="inline-flex items-center gap-1 text-[12px] text-[#0A84FF] hover:underline mt-1"
-                          >
-                            <Download className="w-3 h-3" />
-                            <span>Download carried-forward file</span>
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                            })}
+                        </dl>
+                      )}
 
-              {/* Previous review summary (recognise the student in later reviews) */}
-              {previousSummary.length > 0 && (
-                <div className="apple-surface-inset rounded-[14px] p-4 flex flex-col gap-2">
-                  <span className="text-[12.5px] font-semibold text-on-surface">
-                    Previous Review Summary
-                  </span>
-                  <div className="flex flex-col gap-1.5">
-                    {previousSummary.map((row) => (
-                      <div
-                        key={row.review.id}
-                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[12.5px]"
-                      >
-                        <span className="font-medium text-on-surface">{row.review.title}</span>
-                        <span className="text-text-secondary">
-                          {row.submitted
-                            ? `Submitted${row.submittedAt ? ` · ${formatSubmissionTime(row.submittedAt)}` : ''} · ${row.fileCount} document${row.fileCount === 1 ? '' : 's'}`
-                            : 'Not submitted'}
-                          {row.myMarks !== null
-                            ? ` · My marks: ${formatScore(row.myMarks)}/${row.review.totalMaxMarks}`
-                            : ''}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Previous Reviews: full student record (reviews before this one) */}
-              {previousReviewRecords.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <span className="text-[12.5px] font-medium text-text-secondary">
-                    Previous Reviews — Full Student Record
-                  </span>
-                  {previousReviewRecords.map(({ sub, title, qa }) => (
-                    <div
-                      key={sub.id}
-                      className="apple-surface-inset rounded-[14px] p-4 flex flex-col gap-2.5"
-                    >
-                      <span className="text-[13px] font-semibold text-on-surface">{title}</span>
-                      {qa.map((item) => (
-                        <div key={item.key} className="flex flex-col">
-                          <span className="text-[11.5px] text-text-secondary">{item.label}</span>
-                          <p className="text-[13px] text-on-surface whitespace-pre-wrap break-words mt-0.5">
-                            {item.value}
-                          </p>
-                        </div>
-                      ))}
-                      {sub.uploadedFiles.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                          {sub.uploadedFiles.map((file) => (
+                      {currentSubmission.uploadedFiles.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {currentSubmission.uploadedFiles.map((file) => (
                             <button
                               key={file.storagePath}
                               type="button"
-                              onClick={() => {
-                                void downloadStoredDocument(file).catch((err) =>
-                                  showToast(
-                                    err instanceof Error ? err.message : 'Unable to download file',
-                                    'warning'
-                                  )
-                                );
-                              }}
-                              title={`Download ${file.fileName} to your device`}
-                              className="apple-surface-inset rounded-[12px] p-3 hover:border-[#0A84FF]/40 transition-colors flex items-center justify-between gap-2 text-left"
+                              onClick={() => handleFileDownload(file)}
+                              title={`Download ${file.fileName}`}
+                              className="min-h-[42px] flex items-center justify-between gap-2 rounded-[6px] border border-white/[0.08] bg-black/20 px-2.5 py-2 text-left hover:border-white/[0.2] hover:bg-white/[0.03] transition-colors"
                             >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <FileText className="w-4 h-4 text-[#0A84FF] shrink-0" />
-                                <div className="min-w-0">
-                                  <p className="text-[12.5px] font-medium text-on-surface truncate">
-                                    {file.fileName}
-                                  </p>
-                                  <span className="block truncate text-[11px] text-text-secondary">
+                              <span className="min-w-0 flex items-center gap-2">
+                                <FileText className="w-3.5 h-3.5 text-[var(--sc-dim)] shrink-0" />
+                                <span className="min-w-0">
+                                  <span className="block truncate text-[12.5px]">{file.fileName}</span>
+                                  <span className="block truncate text-[11px] text-[var(--sc-dim)]">
                                     {file.fieldLabel}
                                   </span>
-                                </div>
-                              </div>
-                              <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#0A84FF] shrink-0">
-                                <Download className="w-3.5 h-3.5" />
-                                <span className="hidden sm:inline">Download</span>
+                                </span>
                               </span>
+                              <Download className="w-3.5 h-3.5 text-[var(--sc-muted)] shrink-0" />
                             </button>
                           ))}
                         </div>
                       )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Current Review Submission */}
-              {!currentSubmission ? (
-                <div className="apple-surface-inset rounded-[14px] p-4 text-[13px] text-text-secondary">
-                  Student has not submitted the {selectedReview.title} form yet.
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  <span className="text-[13px] font-semibold text-on-surface">
-                    {selectedReview.title} Student Submission
-                  </span>
-                  <div className="flex flex-col gap-2.5">
-                    {selectedReview.formFields
-                      .filter((f) => f.type !== 'heading' && f.type !== 'file')
-                      .map((field) => {
-                        const ans = currentSubmission.answers?.[field.id];
-                        return (
-                          <div
-                            key={field.id}
-                            className="apple-surface-inset rounded-[12px] px-3.5 py-2.5"
-                          >
-                            <span className="text-[11.5px] text-text-secondary">
-                              {field.label}
-                            </span>
-                            <p className="text-[13.5px] text-on-surface whitespace-pre-wrap mt-0.5">
-                              {ans !== undefined && String(ans).trim() !== ''
-                                ? String(ans)
-                                : '—'}
-                            </p>
-                          </div>
-                        );
-                      })}
-                  </div>
-
-                  {currentSubmission.uploadedFiles.length > 0 && (
-                    <div className="flex flex-col gap-2 pt-1">
-                      <span className="text-[12.5px] font-medium text-text-secondary">
-                        Uploaded Documents (PPT / PDF / DOC)
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {currentSubmission.uploadedFiles.map((file) => (
-                          <button
-                            key={file.storagePath}
-                            type="button"
-                            onClick={() => {
-                              void downloadStoredDocument(file).catch((err) =>
-                                showToast(
-                                  err instanceof Error ? err.message : 'Unable to download file',
-                                  'warning'
-                                )
-                              );
-                            }}
-                            title={`Download ${file.fileName} to your device`}
-                            className="apple-surface-inset rounded-[12px] p-3 hover:border-[#0A84FF]/40 transition-colors flex items-center justify-between gap-2 text-left"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <FileText className="w-4 h-4 text-[#0A84FF] shrink-0" />
-                              <div className="min-w-0">
-                                <p className="text-[13px] font-medium text-on-surface truncate">
-                                  {file.fileName}
-                                </p>
-                                <span className="text-[11px] text-text-secondary">
-                                  {file.fieldLabel}
-                                </span>
-                              </div>
-                            </div>
-                            <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#0A84FF] shrink-0">
-                              <Download className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">Download</span>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    </>
                   )}
                 </div>
-              )}
 
-              {/* Every document this student submitted, across all reviews */}
-              {studentDocs.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <span className="text-[12.5px] font-medium text-text-secondary">
-                    All submitted documents across reviews ({studentDocs.length})
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {studentDocs.map((doc) => (
-                      <button
-                        key={`${doc.reviewId}_${doc.file.storagePath}`}
-                        type="button"
-                        onClick={() => {
-                          void downloadStoredDocument(doc.file).catch((err) =>
-                            showToast(
-                              err instanceof Error ? err.message : 'Unable to download file',
-                              'warning'
-                            )
-                          );
-                        }}
-                        title={`Download ${doc.file.fileName} (${doc.reviewTitle})`}
-                        className="apple-surface-inset rounded-[12px] p-3 hover:border-[#0A84FF]/40 transition-colors flex items-center justify-between gap-2 text-left"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <FileText className="w-4 h-4 text-[#0A84FF] shrink-0" />
-                          <div className="min-w-0">
-                            <p className="text-[12.5px] font-medium text-on-surface truncate">
-                              {doc.file.fileName}
-                            </p>
-                            <span className="block truncate text-[11px] text-text-secondary">
-                              {doc.reviewTitle} · {doc.file.fieldLabel}
-                            </span>
-                          </div>
+                {/* Carried-forward fields */}
+                {carriedForwardItems.length > 0 && (
+                  <div className="border-t border-white/[0.08] pt-3 flex flex-col gap-2">
+                    <span className="staff-label">Carried-forward from earlier reviews (read-only)</span>
+                    <dl className="rounded-[8px] border border-white/[0.08] divide-y divide-white/[0.07]">
+                      {carriedForwardItems.map((item) => (
+                        <div key={`${item.sourceReviewId}_${item.fieldId}`} className="px-3 py-2.5">
+                          <dt className="text-[11.5px] text-[var(--sc-dim)]">
+                            {item.sourceReviewTitle} · {item.label}
+                          </dt>
+                          <dd className="text-[13px] whitespace-pre-wrap mt-0.5">{item.value}</dd>
+                          {item.fileMeta && (
+                            <button
+                              type="button"
+                              onClick={() => handleFileDownload(item.fileMeta!)}
+                              className="inline-flex items-center gap-1 text-[12px] text-[#60a5fa] hover:underline mt-1"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>Download file</span>
+                            </button>
+                          )}
                         </div>
-                        <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#0A84FF] shrink-0">
-                          <Download className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Download</span>
-                        </span>
-                      </button>
-                    ))}
+                      ))}
+                    </dl>
                   </div>
-                </div>
-              )}
+                )}
+
+                {/* Previous review summary */}
+                {previousSummary.length > 0 && (
+                  <div className="border-t border-white/[0.08] pt-3 flex flex-col gap-2">
+                    <span className="staff-label">Previous reviews</span>
+                    <div className="rounded-[8px] border border-white/[0.08] divide-y divide-white/[0.07]">
+                      {previousSummary.map((row) => (
+                        <div
+                          key={row.review.id}
+                          className="px-3 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[12.5px]"
+                        >
+                          <span className="font-medium">{row.review.title}</span>
+                          <span className="text-[var(--sc-muted)]">
+                            {row.submitted
+                              ? `Submitted${row.submittedAt ? ` · ${formatSubmissionTime(row.submittedAt)}` : ''} · ${row.fileCount} file${row.fileCount === 1 ? '' : 's'}`
+                              : 'Not submitted'}
+                            {row.myMarks !== null
+                              ? ` · My marks: ${formatScore(row.myMarks)}/${row.review.totalMaxMarks}`
+                              : ''}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Previous reviews — full record (collapsed) */}
+                {previousReviewRecords.length > 0 && (
+                  <details className="border-t border-white/[0.08] pt-3">
+                    <summary className="cursor-pointer select-none text-[12.5px] text-[var(--sc-muted)] hover:text-white">
+                      Earlier review records — answers and files ({previousReviewRecords.length})
+                    </summary>
+                    <div className="flex flex-col gap-3 pt-3">
+                      {previousReviewRecords.map(({ sub, title, qa }) => (
+                        <div
+                          key={sub.id}
+                          className="rounded-[8px] border border-white/[0.08] bg-black/20 p-3 flex flex-col gap-2.5"
+                        >
+                          <span className="text-[12.5px] font-semibold">{title}</span>
+                          {qa.length > 0 && (
+                            <dl className="flex flex-col gap-2">
+                              {qa.map((item) => (
+                                <div key={item.key}>
+                                  <dt className="text-[11.5px] text-[var(--sc-dim)]">{item.label}</dt>
+                                  <dd className="text-[13px] whitespace-pre-wrap break-words mt-0.5">
+                                    {item.value}
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                          )}
+                          {sub.uploadedFiles.length > 0 && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                              {sub.uploadedFiles.map((file) => (
+                                <button
+                                  key={file.storagePath}
+                                  type="button"
+                                  onClick={() => handleFileDownload(file)}
+                                  title={`Download ${file.fileName}`}
+                                  className="min-h-[42px] flex items-center justify-between gap-2 rounded-[6px] border border-white/[0.08] bg-black/20 px-2.5 py-2 text-left hover:border-white/[0.2] transition-colors"
+                                >
+                                  <span className="min-w-0 flex items-center gap-2">
+                                    <FileText className="w-3.5 h-3.5 text-[var(--sc-dim)] shrink-0" />
+                                    <span className="min-w-0">
+                                      <span className="block truncate text-[12px]">{file.fileName}</span>
+                                      <span className="block truncate text-[11px] text-[var(--sc-dim)]">
+                                        {file.fieldLabel}
+                                      </span>
+                                    </span>
+                                  </span>
+                                  <Download className="w-3.5 h-3.5 text-[var(--sc-muted)] shrink-0" />
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
+
+                {/* All documents across reviews (collapsed) */}
+                {studentDocs.length > 0 && (
+                  <details className="border-t border-white/[0.08] pt-3">
+                    <summary className="cursor-pointer select-none text-[12.5px] text-[var(--sc-muted)] hover:text-white">
+                      All submitted files across reviews ({studentDocs.length})
+                    </summary>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-3">
+                      {studentDocs.map((doc) => (
+                        <button
+                          key={`${doc.reviewId}_${doc.file.storagePath}`}
+                          type="button"
+                          onClick={() => handleFileDownload(doc.file)}
+                          title={`Download ${doc.file.fileName} (${doc.reviewTitle})`}
+                          className="min-h-[42px] flex items-center justify-between gap-2 rounded-[6px] border border-white/[0.08] bg-black/20 px-2.5 py-2 text-left hover:border-white/[0.2] transition-colors"
+                        >
+                          <span className="min-w-0 flex items-center gap-2">
+                            <FileText className="w-3.5 h-3.5 text-[var(--sc-dim)] shrink-0" />
+                            <span className="min-w-0">
+                              <span className="block truncate text-[12px]">{doc.file.fileName}</span>
+                              <span className="block truncate text-[11px] text-[var(--sc-dim)]">
+                                {doc.reviewTitle} · {doc.file.fieldLabel}
+                              </span>
+                            </span>
+                          </span>
+                          <Download className="w-3.5 h-3.5 text-[var(--sc-muted)] shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </div>
             </section>
 
-            {/* Criterion Grading Card */}
-            <section className="apple-card rounded-[20px] p-5 sm:p-6 flex flex-col gap-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+            {/* Evaluation */}
+            <section className="staff-panel">
+              <div className="px-4 py-3.5 flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08]">
                 <div>
-                  <h3 className="text-[17px] font-semibold text-on-surface">
-                    Rubric Evaluation
-                  </h3>
-                  <span className="text-[12.5px] text-text-secondary">
-                    Scores from active staff evaluators are averaged per student.
-                  </span>
+                  <h3 className="text-[15px] font-semibold">Evaluation</h3>
+                  <p className="text-[12px] text-[var(--sc-muted)] mt-0.5">
+                    Scores from active staff evaluators are averaged per student. Enter 0–{maxMarks} per criterion.
+                  </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-[11.5px] text-text-secondary block">Total Score</span>
-                  <span className="text-[24px] font-semibold font-mono tabular-nums text-[#0A84FF]">
+                  <span className="staff-label block">Total score</span>
+                  <span className="text-[20px] font-semibold font-mono tabular-nums">
                     {formatScore(liveTotal)}
-                  </span>
-                  <span className="text-[14px] font-mono text-text-secondary">
-                    {' '}
-                    / {maxMarks}
+                    <span className="text-[13px] font-normal text-[var(--sc-dim)]"> / {maxMarks}</span>
                   </span>
                 </div>
               </div>
 
-              {isSubmittedLocked && (
-                <div className="rounded-[12px] bg-success/10 border border-success/30 px-4 py-3 text-[13px] text-success flex items-center gap-2">
-                  <Lock className="w-4 h-4 shrink-0" />
-                  <span>
-                    Final evaluation submitted and locked. Contact the Batch Administrator if you need this record reopened.
-                  </span>
-                </div>
-              )}
+              <div className="p-4 flex flex-col gap-4">
+                {isSubmittedLocked && (
+                  <div className="rounded-[8px] border border-emerald-400/25 bg-emerald-400/[0.07] px-3 py-2 flex items-center gap-2 text-[12.5px] text-emerald-300">
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      Marks submitted and locked. Contact the batch administrator if this record needs reopening.
+                    </span>
+                  </div>
+                )}
 
-              <div className="flex flex-col gap-4">
-                {selectedReview.markingScheme.map((crit, idx) => {
-                  const val = criterionScores[crit.id] ?? 0;
-                  const pct = crit.maxMarks > 0 ? (val / crit.maxMarks) * 100 : 0;
+                <div className="divide-y divide-white/[0.07]">
+                  {selectedReview.markingScheme.map((crit, idx) => {
+                    const val = criterionScores[crit.id] ?? 0;
+                    const pct = crit.maxMarks > 0 ? (val / crit.maxMarks) * 100 : 0;
 
-                  return (
-                    <div
-                      key={crit.id}
-                      style={{ animationDelay: `${idx * 70}ms` }}
-                      className="criterion-card-enter group relative overflow-hidden rounded-[16px] border border-white/[0.09] bg-gradient-to-br from-white/[0.08] via-white/[0.03] to-transparent p-4 flex flex-col gap-2.5 shadow-[0_10px_36px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#0A84FF]/45 hover:shadow-[0_16px_44px_rgba(10,132,255,0.16)] motion-reduce:transition-none motion-reduce:hover:-translate-y-0"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#0A84FF]/60 to-transparent opacity-70"
-                      />
-                      <div className="flex flex-col gap-1.5 min-w-0">
-                          <span className="inline-flex self-start items-center gap-1.5 rounded-full bg-[#0A84FF]/12 border border-[#0A84FF]/30 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#7DBCFF]">
-                            Criterion {idx + 1}
-                            {crit.shortLabel ? ` · ${crit.shortLabel}` : ''}
-                          </span>
-                          <label className="text-[14px] font-semibold text-on-surface">
-                            {crit.label}
-                          </label>
-                          {crit.description && (
-                            <p className="text-[12px] text-text-secondary mt-0.5">
-                              {crit.description}
-                            </p>
-                          )}
+                    return (
+                      <div key={crit.id} className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-2">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <span className="font-mono text-[11.5px] text-[var(--sc-dim)] mt-0.5 shrink-0">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <div className="min-w-0">
+                              <label className="text-[13.5px] font-medium block">
+                                {crit.label}
+                                {crit.shortLabel ? (
+                                  <span className="text-[var(--sc-dim)] font-normal"> · {crit.shortLabel}</span>
+                                ) : null}
+                              </label>
+                              {crit.description && (
+                                <p className="text-[12px] text-[var(--sc-muted)] mt-0.5">
+                                  {crit.description}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <input
+                              type="number"
+                              min={0}
+                              max={crit.maxMarks}
+                              step={0.5}
+                              disabled={gradingLocked}
+                              value={val}
+                              onChange={(e) =>
+                                handleScoreChange(crit.id, crit.maxMarks, Number(e.target.value))
+                              }
+                              aria-label={`${crit.label} score`}
+                              className="staff-input w-[76px] text-right font-mono tabular-nums"
+                            />
+                            <span className="text-[12px] font-mono text-[var(--sc-dim)]">
+                              / {crit.maxMarks}
+                            </span>
+                          </div>
                         </div>
 
-                      <div className="mt-1 flex items-center gap-3">
-                        <input
-                          type="range"
-                          min={0}
-                          max={crit.maxMarks}
-                          step={0.5}
-                          disabled={gradingLocked}
-                          value={val}
-                          onChange={(e) =>
-                            handleScoreChange(
-                              crit.id,
-                              crit.maxMarks,
-                              Number(e.target.value)
-                            )
-                          }
-                          style={{
-                            background: `linear-gradient(to right, #0A84FF ${pct}%, rgba(255,255,255,0.14) ${pct}%)`,
-                          }}
-                          className="apple-slider min-w-0 flex-1 disabled:opacity-50"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          max={crit.maxMarks}
-                          step={0.5}
-                          disabled={gradingLocked}
-                          value={val}
-                          onChange={(e) =>
-                            handleScoreChange(
-                              crit.id,
-                              crit.maxMarks,
-                              Number(e.target.value)
-                            )
-                          }
-                          aria-label={`${crit.label} score`}
-                          className="w-20 shrink-0 text-right rounded-[9px] bg-black/50 border border-white/[0.14] px-2.5 py-1.5 text-[14px] font-mono tabular-nums text-on-surface outline-none transition focus:border-[#0A84FF]/60 focus:ring-2 focus:ring-[#0A84FF]/20 disabled:opacity-60"
-                        />
-                        <div className="flex flex-col shrink-0 gap-1">
-                          <span className="text-[12.5px] font-mono text-text-secondary">
-                            / {crit.maxMarks}
-                          </span>
-                          <span className="self-start rounded-full bg-white/[0.06] border border-white/[0.1] px-2 py-0.5 text-[11px] font-mono font-semibold tabular-nums text-[#7DBCFF]">
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="range"
+                            min={0}
+                            max={crit.maxMarks}
+                            step={0.5}
+                            disabled={gradingLocked}
+                            value={val}
+                            onChange={(e) =>
+                              handleScoreChange(crit.id, crit.maxMarks, Number(e.target.value))
+                            }
+                            style={{
+                              background: `linear-gradient(to right, #3b82f6 ${pct}%, rgba(255,255,255,0.12) ${pct}%)`,
+                            }}
+                            className="apple-slider min-w-0 flex-1 disabled:opacity-50"
+                          />
+                          <span className="text-[11.5px] font-mono tabular-nums text-[var(--sc-dim)] w-[38px] text-right shrink-0">
                             {Math.round(pct)}%
                           </span>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium text-on-surface">
-                  Staff Remarks / Feedback
-                </label>
-                <textarea
-                  rows={3}
-                  disabled={gradingLocked}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Provide constructive evaluation comments or milestone guidance..."
-                  className="w-full rounded-[11px] bg-black/45 border border-white/[0.12] px-3.5 py-2.5 text-[13.5px] text-on-surface outline-none transition focus:border-[#0A84FF]/60 focus:ring-2 focus:ring-[#0A84FF]/20 disabled:opacity-60"
-                />
-              </div>
-
-              {!gradingLocked && (
-                <div className="sticky bottom-0 z-20 -mx-5 -mb-5 px-4 py-3 apple-chrome-bar border-t border-white/[0.12] rounded-b-[20px] sm:static sm:mx-0 sm:mb-0 sm:px-0 sm:py-0 sm:pt-3 sm:bg-transparent sm:backdrop-blur-none sm:border-t sm:border-white/[0.08] flex items-center justify-between gap-2.5">
-                  <div className="sm:hidden shrink-0">
-                    <span className="text-[10.5px] text-text-secondary block leading-none">
-                      Total
-                    </span>
-                    <span className="text-[16px] font-mono font-semibold text-[#0A84FF] tabular-nums">
-                      {formatScore(liveTotal)}
-                      <span className="text-[12px] text-text-secondary">/{maxMarks}</span>
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 sm:flex-none justify-end gap-2 sm:gap-2.5">
-                    <button
-                      type="button"
-                      disabled={savingDraft || submitting}
-                      onClick={() => void handleSaveDraft()}
-                      className="apple-btn-secondary min-h-[44px] px-3.5 sm:px-4 rounded-[11px] text-[13px] sm:text-[13.5px] font-medium inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-none disabled:opacity-50"
-                    >
-                      {savingDraft ? (
-                        <Loader2 className="w-4 h-4 motion-safe:animate-spin" />
-                      ) : (
-                        <Save className="w-4 h-4" />
-                      )}
-                      <span>Save Draft</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={savingDraft || submitting}
-                      onClick={() => setConfirmSubmitOpen(true)}
-                      className="apple-btn-primary min-h-[44px] px-4 sm:px-5 rounded-[11px] text-[13px] sm:text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-none disabled:opacity-50"
-                    >
-                      {submitting ? (
-                        <Loader2 className="w-4 h-4 motion-safe:animate-spin" />
-                      ) : (
-                        <Send className="w-4 h-4" />
-                      )}
-                      <span>Submit</span>
-                    </button>
-                  </div>
+                    );
+                  })}
                 </div>
-              )}
+
+                <div className="flex flex-col gap-1.5 border-t border-white/[0.08] pt-4">
+                  <label className="staff-label" htmlFor="staff-remarks">
+                    Remarks / feedback
+                  </label>
+                  <textarea
+                    id="staff-remarks"
+                    rows={3}
+                    disabled={gradingLocked}
+                    value={remarks}
+                    onChange={(e) => setRemarks(e.target.value)}
+                    placeholder="Constructive comments or milestone guidance…"
+                    className="staff-input"
+                  />
+                </div>
+
+                {!gradingLocked && (
+                  <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+                    <span className="text-[12px] font-mono text-[var(--sc-muted)] tabular-nums">
+                      Total {formatScore(liveTotal)} / {maxMarks}
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={savingDraft || submitting}
+                        onClick={() => void handleSaveDraft()}
+                        className="staff-btn staff-btn-secondary"
+                      >
+                        {savingDraft ? (
+                          <Loader2 className="w-4 h-4 motion-safe:animate-spin" />
+                        ) : (
+                          <Save className="w-4 h-4" />
+                        )}
+                        <span>Save draft</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={savingDraft || submitting}
+                        onClick={() => setConfirmSubmitOpen(true)}
+                        className="staff-btn staff-btn-primary"
+                      >
+                        {submitting ? (
+                          <Loader2 className="w-4 h-4 motion-safe:animate-spin" />
+                        ) : (
+                          <Send className="w-4 h-4" />
+                        )}
+                        <span>Submit marks</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </section>
           </div>
         )}
       </div>
 
-      {/* Confirm Final Submission Dialog */}
+      {/* Confirm final submission dialog */}
       <AppleModal
         open={confirmSubmitOpen && Boolean(selectedStudent)}
         onClose={() => {
@@ -970,33 +923,27 @@ export function FacultyEvaluateView() {
             <div className="flex items-start gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
               <div className="min-w-0">
-                <h2
-                  id="confirm-submit-eval-title"
-                  className="text-[19px] font-semibold text-on-surface"
-                >
-                  Submit Final Marks?
+                <h2 id="confirm-submit-eval-title" className="text-[19px] font-semibold text-on-surface">
+                  Submit final marks?
                 </h2>
                 <p className="text-[13.5px] text-text-secondary mt-1">
                   You are submitting{' '}
                   <strong className="text-on-surface">{selectedReview.title}</strong> marks for{' '}
                   <strong className="text-on-surface">{selectedStudent.name}</strong> (
-                  <span className="font-mono text-[#0A84FF]">
-                    {displayRegNo(selectedStudent.regNo)}
-                  </span>
-                  ).
+                  <span className="font-mono">{displayRegNo(selectedStudent.regNo)}</span>).
                 </p>
               </div>
             </div>
 
-            <div className="apple-surface-inset rounded-[14px] p-4 flex items-center justify-between gap-3">
-              <span className="text-[13px] font-medium text-text-secondary">Total Score</span>
-              <span className="text-[20px] font-mono font-semibold text-emerald-400 tabular-nums">
+            <div className="rounded-[8px] border border-white/[0.1] px-4 py-3 flex items-center justify-between gap-3">
+              <span className="text-[13px] text-text-secondary">Total score</span>
+              <span className="text-[19px] font-mono font-semibold tabular-nums">
                 {formatScore(liveTotal)} / {maxMarks}
               </span>
             </div>
 
             <p className="text-[12.5px] text-text-secondary">
-              Submitted marks lock automatically until reopened by a Batch Administrator.
+              Submitted marks lock automatically until reopened by a batch administrator.
             </p>
 
             <div className="flex justify-end gap-2.5 pt-1">
@@ -1004,7 +951,7 @@ export function FacultyEvaluateView() {
                 type="button"
                 disabled={submitting}
                 onClick={() => setConfirmSubmitOpen(false)}
-                className="apple-btn-secondary min-h-[42px] px-4 rounded-[10px] text-[13px] font-medium disabled:opacity-50"
+                className="staff-btn staff-btn-secondary"
               >
                 Cancel
               </button>
@@ -1012,10 +959,10 @@ export function FacultyEvaluateView() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleSubmitFinal()}
-                className="apple-btn-primary min-h-[42px] px-4 rounded-[10px] text-[13px] font-semibold inline-flex items-center gap-2 disabled:opacity-50"
+                className="staff-btn staff-btn-primary"
               >
                 {submitting && <Loader2 className="w-4 h-4 motion-safe:animate-spin" />}
-                <span>Confirm &amp; Submit</span>
+                <span>Confirm and submit</span>
               </button>
             </div>
           </div>
