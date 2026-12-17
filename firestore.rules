@@ -94,6 +94,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/batches/$(batchId)/reviews/$(reviewId)).data.get('evaluationOpen', false) == true;
     }
 
+    // A student without a submission for the review counts as Absent and must
+    // never be evaluated by staff. Submission doc ids are deterministic:
+    // "{reviewId}_{studentId}".
+    function hasReviewSubmission(batchId, reviewId, studentId) {
+      return exists(/databases/$(database)/documents/batches/$(batchId)/submissions/$(reviewId + '_' + studentId));
+    }
+
     function isBatchStaffSlot(batchId, staffId) {
       let staffDoc = get(/databases/$(database)/documents/batches/$(batchId)/staff/$(staffId)).data;
       return isActiveBatchStaff(batchId)
@@ -672,7 +679,8 @@ service cloud.firestore {
             isBatchAdmin(batchId)
             || (isReviewEvaluationOpen(batchId, incoming().reviewId)
               && isBatchStaffSlot(batchId, incoming().facultyId)
-              && incoming().facultyEmail == userEmail())
+              && incoming().facultyEmail == userEmail()
+              && hasReviewSubmission(batchId, incoming().reviewId, incoming().studentId))
           );
         allow update: if isValidId(batchId) && isValidId(evalId)
           && isValidFacultyEvaluation(incoming())
@@ -689,6 +697,7 @@ service cloud.firestore {
               && isBatchStaffSlot(batchId, existing().facultyId)
               && existing().facultyEmail == userEmail()
               && existing().status != 'Submitted'
+              && hasReviewSubmission(batchId, existing().reviewId, existing().studentId)
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'status', 'criterionScores', 'totalMarks', 'maxMarks', 'remarks',
                 'facultyName', 'updatedAt', 'submittedAt'

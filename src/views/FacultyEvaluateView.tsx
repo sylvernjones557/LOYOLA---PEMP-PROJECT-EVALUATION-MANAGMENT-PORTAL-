@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -259,7 +260,14 @@ export function FacultyEvaluateView() {
   const liveTotal = computeEvaluationTotal(criterionScores, selectedReview.markingScheme);
   const isSubmittedLocked = existingEvaluation?.status === 'Submitted';
   const evaluationPaused = !selectedReview.evaluationOpen;
-  const gradingLocked = isSubmittedLocked || evaluationPaused;
+  // Absent = evaluation started for this review and the student has no
+  // submission. Absent students must never be evaluated.
+  const evaluationStarted =
+    selectedReview.evaluationOpen === true ||
+    evaluations.some((e) => e.reviewId === selectedReview.id);
+  const studentAbsent = evaluationStarted && !currentSubmission;
+  const isHalfRegistered = selectedStudent?.registrationStatus === 'Pending';
+  const gradingLocked = isSubmittedLocked || evaluationPaused || studentAbsent;
 
   const handleScoreChange = (critId: string, maxVal: number, raw: number) => {
     if (gradingLocked) return;
@@ -354,6 +362,19 @@ export function FacultyEvaluateView() {
           <Lock className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
             Evaluation is <strong>OFF</strong>. You can view profiles and files; mark entry is locked.
+          </span>
+        </div>
+      )}
+
+      {studentAbsent && (
+        <div
+          role="alert"
+          className="rounded-[14px] bg-danger/10 border border-danger/30 px-4 py-3 flex items-start gap-2.5 text-[13px] text-danger"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            <strong>Marked Absent</strong> — no submission was received for {selectedReview.title}.
+            Evaluation is not allowed for absent students.
           </span>
         </div>
       )}
@@ -475,6 +496,11 @@ export function FacultyEvaluateView() {
                         <span className="text-white/20">·</span>
                         <span className="text-text-secondary">{selectedStudent.mobile}</span>
                       </>
+                    )}
+                    {isHalfRegistered && (
+                      <span className="inline-flex items-center rounded-full bg-warning/15 border border-warning/35 px-2 py-0.5 font-sans text-[10.5px] font-semibold text-warning">
+                        Half Registration
+                      </span>
                     )}
                   </div>
                   <h2 className="text-[20px] font-semibold text-on-surface mt-0.5">

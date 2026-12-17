@@ -20,7 +20,6 @@ import {
 } from 'firebase/firestore';
 import {
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   FileText,
   Loader2,
@@ -801,15 +800,7 @@ export function TemporaryStudentIntakeView({
           'radial-gradient(ellipse 75% 40% at 50% -10%, rgba(10, 132, 255, 0.14), transparent 70%)',
       }}
     >
-      <header className="sticky top-0 z-20 h-[56px] apple-chrome-bar border-b border-white/[0.08] px-4 sm:px-6 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onExit}
-          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#0A84FF] hover:opacity-80"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Portal Home</span>
-        </button>
+      <header className="sticky top-0 z-20 h-[56px] apple-chrome-bar border-b border-white/[0.08] px-4 sm:px-6 flex items-center justify-center">
         <span className="text-[12.5px] font-semibold tracking-[0.04em] uppercase text-text-secondary">
           LOYOLA PEMP · Data Science
         </span>

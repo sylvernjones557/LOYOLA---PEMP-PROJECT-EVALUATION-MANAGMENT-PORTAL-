@@ -8,6 +8,7 @@ import {
   FileText,
   Lock,
   Search,
+  XCircle,
 } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
 import { formatScore } from '../utils/scoring';
@@ -45,6 +46,16 @@ export function FacultyDashboardView() {
   const activeStudents = useMemo(
     () => students.filter((s) => s.active),
     [students]
+  );
+
+  // Mirrors the admin Results view: evaluation has started for this review
+  // when its gate is ON or any evaluation record exists for it. A student
+  // with no submission then counts as Absent and cannot be evaluated.
+  const evaluationStarted = useMemo(
+    () =>
+      selectedReview?.evaluationOpen === true ||
+      (selectedReview ? evaluations.some((e) => e.reviewId === selectedReview.id) : false),
+    [evaluations, selectedReview]
   );
 
   const myEvalsByStudent = useMemo(() => {
@@ -122,7 +133,8 @@ export function FacultyDashboardView() {
     return activeStudents.filter((st) => {
       const hasSub = submissionsByStudent.has(st.id);
       const ev = myEvalsByStudent.get(st.id);
-      if (filterMode === 'pending' && ev?.status === 'Submitted') return false;
+      const absent = evaluationStarted && !hasSub;
+      if (filterMode === 'pending' && (ev?.status === 'Submitted' || absent)) return false;
       if (filterMode === 'submitted_form' && !hasSub) return false;
       if (filterMode === 'graded' && ev?.status !== 'Submitted') return false;
       if (!q) return true;
@@ -134,7 +146,7 @@ export function FacultyDashboardView() {
         st.guideName.toLowerCase().includes(q)
       );
     });
-  }, [activeStudents, filterMode, myEvalsByStudent, search, submissionsByStudent]);
+  }, [activeStudents, evaluationStarted, filterMode, myEvalsByStudent, search, submissionsByStudent]);
 
   const handleDownload = (file: Parameters<typeof downloadStoredDocument>[0]) => {
     void downloadStoredDocument(file).catch((err) =>
@@ -284,8 +296,12 @@ export function FacultyDashboardView() {
               {filteredStudents.map((student) => {
                 const sub = submissionsByStudent.get(student.id);
                 const myEval = myEvalsByStudent.get(student.id);
+                const studentAbsent = evaluationStarted && !sub;
+                const isHalfRegistered = student.registrationStatus === 'Pending';
                 const canEvaluate =
-                  selectedReview?.evaluationOpen === true && myEval?.status !== 'Submitted';
+                  selectedReview?.evaluationOpen === true &&
+                  myEval?.status !== 'Submitted' &&
+                  !studentAbsent;
 
                 return (
                   <article
@@ -306,11 +322,15 @@ export function FacultyDashboardView() {
                                   ? 'text-success'
                                   : myEval
                                   ? 'text-warning'
+                                  : studentAbsent
+                                  ? 'text-danger'
                                   : 'text-text-secondary'
                               }`}
                             >
                               {myEval?.status === 'Submitted' ? (
                                 <CheckCircle2 className="w-3 h-3" />
+                              ) : studentAbsent ? (
+                                <XCircle className="w-3 h-3" />
                               ) : (
                                 <Clock className="w-3 h-3" />
                               )}
@@ -319,9 +339,16 @@ export function FacultyDashboardView() {
                                   ? 'Graded'
                                   : myEval
                                   ? 'Draft'
+                                  : studentAbsent
+                                  ? 'Absent'
                                   : 'Pending'}
                               </span>
                             </span>
+                            {isHalfRegistered && (
+                              <span className="inline-flex items-center rounded-full bg-warning/15 border border-warning/35 px-2 py-0.5 text-[10.5px] font-semibold text-warning">
+                                Half Registration
+                              </span>
+                            )}
                           </div>
                           <h3 className="text-[16.5px] font-semibold text-on-surface mt-0.5 truncate">
                             {student.name}
@@ -370,8 +397,12 @@ export function FacultyDashboardView() {
                                 : 'No submission'}
                             </span>
                           </span>
-                          <span className="text-text-secondary shrink-0">
-                            {myEval ? myEval.status : 'Awaiting grade'}
+                          <span
+                            className={`shrink-0 ${
+                              studentAbsent ? 'text-danger font-semibold' : 'text-text-secondary'
+                            }`}
+                          >
+                            {myEval ? myEval.status : studentAbsent ? 'Absent' : 'Awaiting grade'}
                           </span>
                         </div>
 

@@ -2518,6 +2518,16 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       if (!isAdminAccount && !review.evaluationOpen) {
         throw new Error(`Evaluation is currently turned OFF for ${review.title}.`);
       }
+      if (
+        !isAdminAccount &&
+        !submissions.some(
+          (s) => s.reviewId === params.reviewId && s.studentId === params.studentId
+        )
+      ) {
+        throw new Error(
+          `No submission from this student for ${review.title} — marked Absent, evaluation is not allowed.`
+        );
+      }
 
       const faculty = matchedFaculty;
       if (!faculty) throw new Error('Active batch staff profile is required.');
@@ -2581,7 +2591,7 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
         );
       }
     },
-    [batches, evaluations, isAdminAccount, matchedFaculty, reviews, showToast, writeAuditLog]
+    [batches, evaluations, isAdminAccount, matchedFaculty, reviews, showToast, submissions, writeAuditLog]
   );
 
   const saveEvaluationDraft: PortalContextValue['saveEvaluationDraft'] = useCallback(
