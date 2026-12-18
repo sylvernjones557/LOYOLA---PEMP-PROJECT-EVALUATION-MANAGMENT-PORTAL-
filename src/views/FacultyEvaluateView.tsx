@@ -14,7 +14,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AppleModal } from '../components/AppleModal';
-import { AnimatedBackButton } from '../components/ui/animated-back-button';
 import { usePortal } from '../context/PortalContext';
 import { formatFirebaseError } from '../firebase';
 import {
@@ -41,7 +40,6 @@ export function FacultyEvaluateView() {
     setSelectedStudentId,
     saveEvaluationDraft,
     submitEvaluation,
-    goBack,
     showToast,
   } = usePortal();
 
@@ -334,16 +332,10 @@ export function FacultyEvaluateView() {
       : null;
 
   return (
-    <div className="staff-console flex flex-col gap-5">
+    <div className="staff-console staff-enter flex flex-col gap-5">
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="flex flex-col gap-1 min-w-0">
-          <AnimatedBackButton
-            label="Student Details"
-            compactLabel="Back"
-            onClick={goBack}
-            className="self-start mb-1 min-h-[34px]"
-          />
           <p className="text-[12px] text-[var(--sc-muted)] truncate">
             {activeBatch.name}
             <span className="text-[var(--sc-dim)]"> / </span>
@@ -468,7 +460,7 @@ export function FacultyEvaluateView() {
                   key={st.id}
                   type="button"
                   onClick={() => setSelectedStudentId(st.id)}
-                  className={`w-full text-left rounded-[6px] px-3 py-2.5 border-l-2 transition-colors flex items-center justify-between gap-2 ${
+                  className={`staff-halo w-full text-left rounded-[6px] px-3 py-2.5 border-l-2 transition-[background-color,border-color,box-shadow] duration-200 flex items-center justify-between gap-2 ${
                     isSelected
                       ? 'border-[var(--sc-accent)] bg-white/[0.07]'
                       : 'border-transparent hover:bg-white/[0.04]'
@@ -787,7 +779,10 @@ export function FacultyEvaluateView() {
                     const pct = crit.maxMarks > 0 ? (val / crit.maxMarks) * 100 : 0;
 
                     return (
-                      <div key={crit.id} className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-2">
+                      <div
+                        key={crit.id}
+                        className="staff-halo rounded-[8px] px-2 -mx-2 py-3.5 first:pt-0 last:pb-0 flex flex-col gap-2 transition-colors duration-150 hover:bg-white/[0.02]"
+                      >
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-start gap-2.5 min-w-0">
                             <span className="font-mono text-[11.5px] text-[var(--sc-dim)] mt-0.5 shrink-0">

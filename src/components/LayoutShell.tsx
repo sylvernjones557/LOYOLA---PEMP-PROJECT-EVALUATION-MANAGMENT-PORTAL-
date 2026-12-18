@@ -299,7 +299,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
                   <button
                     type="button"
                     onClick={() => handleNavClick('faculty-dashboard')}
-                    className={navLinkClass(activeView === 'faculty-dashboard')}
+                    className={`${navLinkClass(activeView === 'faculty-dashboard')} staff-halo`}
                   >
                     <Users className={iconClass(activeView === 'faculty-dashboard')} />
                     <span>Student Details</span>
@@ -307,7 +307,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
                   <button
                     type="button"
                     onClick={() => handleNavClick('faculty-evaluate')}
-                    className={navLinkClass(activeView === 'faculty-evaluate')}
+                    className={`${navLinkClass(activeView === 'faculty-evaluate')} staff-halo`}
                   >
                     <ClipboardCheck className={iconClass(activeView === 'faculty-evaluate')} />
                     <span>Evaluate Marks</span>
@@ -765,7 +765,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
                     <button
                       type="button"
                       onClick={() => handleNavClick('faculty-dashboard')}
-                      className={navLinkClass(activeView === 'faculty-dashboard')}
+                      className={`${navLinkClass(activeView === 'faculty-dashboard')} staff-halo`}
                     >
                       <Users className={iconClass(activeView === 'faculty-dashboard')} />
                       <span>Student Details</span>
@@ -773,7 +773,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
                     <button
                       type="button"
                       onClick={() => handleNavClick('faculty-evaluate')}
-                      className={navLinkClass(activeView === 'faculty-evaluate')}
+                      className={`${navLinkClass(activeView === 'faculty-evaluate')} staff-halo`}
                     >
                       <ClipboardCheck className={iconClass(activeView === 'faculty-evaluate')} />
                       <span>Evaluate Marks</span>

@@ -171,7 +171,7 @@ export function FacultyDashboardView() {
   ] as const;
 
   return (
-    <div className="staff-console flex flex-col gap-5">
+    <div className="staff-console staff-enter flex flex-col gap-5">
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="min-w-0">
@@ -313,7 +313,7 @@ export function FacultyDashboardView() {
                 return (
                   <article
                     key={student.id}
-                    className="rounded-[8px] border border-white/[0.09] bg-[var(--sc-card)] p-4 flex flex-col gap-3"
+                    className="staff-halo rounded-[8px] border border-white/[0.09] bg-[var(--sc-card)] p-4 flex flex-col gap-3 transition-[border-color,box-shadow] duration-200 hover:border-white/[0.2] hover:shadow-[0_10px_32px_rgba(0,0,0,0.4)]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
