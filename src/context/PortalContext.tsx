@@ -1833,6 +1833,20 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       const selectedReviewIdValue = targetReview ? targetReview.id : '';
       const activeReviewIdValue = config.isOpen ? selectedReviewIdValue : '';
 
+      // Registration safety gate, stamped onto the QR token so the student
+      // intake can decide without listing reviews (students cannot list
+      // them): a Pending student may register + submit in ONE session only
+      // when this is the batch's only review or its earliest review. For
+      // later reviews (3rd/4th/5th...) registration must be completed
+      // first, as a separate step, before the review form unlocks.
+      const minReviewOrder =
+        batchReviews.length > 0 ? Math.min(...batchReviews.map((r) => r.order)) : 0;
+      const inlineRegistrationAllowed =
+        effectiveMode === 'review' && targetReview
+          ? batchReviews.length <= 1 || targetReview.order === minReviewOrder
+          : false;
+      const reviewCount = batchReviews.length;
+
       const guideNames =
         activeBatchId === batchId
           ? Array.from(
@@ -1890,6 +1904,8 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
             reviewTitle: targetReview?.title ?? '',
             isOpen: config.isOpen,
             guideNames,
+            reviewCount,
+            inlineRegistrationAllowed,
             updatedAt: serverTimestamp(),
           });
         } else {
@@ -1902,6 +1918,8 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
             reviewTitle: targetReview?.title ?? '',
             isOpen: config.isOpen,
             guideNames,
+            reviewCount,
+            inlineRegistrationAllowed,
             expiresAtIso: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
             createdByEmail: actorEmail,
             createdAt: serverTimestamp(),

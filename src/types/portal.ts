@@ -220,6 +220,14 @@ export interface LinkToken {
   reviewTitle: string;
   isOpen: boolean;
   guideNames?: string[];
+  /** Total reviews in the batch when this QR was activated (stamped by admin). */
+  reviewCount?: number;
+  /**
+   * Whether a Pending student may register AND submit this review in one
+   * QR session. True only when this is the batch's only review or its
+   * earliest review; later reviews force standalone registration first.
+   */
+  inlineRegistrationAllowed?: boolean;
   expiresAtIso: string;
   createdByEmail: string;
   createdAt?: unknown;

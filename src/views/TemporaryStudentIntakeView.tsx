@@ -46,7 +46,7 @@ import {
   isOfflineError,
 } from '../firebase';
 import { downloadStoredDocument, uploadReviewDocumentToServer } from '../utils/storageClient';
-import { displayRegNo } from '../utils/regNo';
+import { displayRegNo, exampleEmailForBatch } from '../utils/regNo';
 import { formatSubmissionTime } from '../utils/scoring';
 import { useToast } from '../context/PortalContext';
 import {
@@ -94,6 +94,10 @@ type IntakePhase =
       kind: 'ready_registration';
       linkDoc: LinkToken;
       student: Student;
+      /** Set when registration is forced before a later review: after
+       *  registering, the student must reopen this review's QR to submit. */
+      returnReviewTitle?: string;
+      returnReviewId?: string;
     }
   | {
       kind: 'ready_onboarding_for_review';
@@ -322,15 +326,26 @@ export function TemporaryStudentIntakeView({
       setAnswers({});
       setUploadedFiles([]);
 
-      // Combined registration-inside-review onboarding is ONLY for Review 0.
-      // For later reviews, an unregistered (Pending) student is directed to
-      // complete batch registration first instead of registering mid-review.
-      if (student.registrationStatus === 'Pending' && review.order > 0) {
+      // Registration safety gate:
+      // - First/only review in the batch: a Pending student registers and
+      //   submits the review in one flow (inlineRegistrationAllowed is
+      //   stamped on the QR token by the admin when the QR is activated;
+      //   legacy tokens without the stamp fall back to order === 0).
+      // - Later reviews (3rd/4th/5th...) in a multi-review batch: a Pending
+      //   student is FORCED to complete batch registration first. The review
+      //   form is never shown in this session — after registering they must
+      //   reopen this review's QR, which then unlocks the form.
+      const inlineRegistrationAllowed =
+        linkDoc.inlineRegistrationAllowed ?? review.order === 0;
+      if (student.registrationStatus === 'Pending' && !inlineRegistrationAllowed) {
+        setMobile(student.mobile || '');
+        setGuideName(initialGuide);
         setPhase({
-          kind: 'closed',
-          title: 'Registration Incomplete',
-          message:
-            'You have not completed batch registration yet, so this review is not available to you. Please complete registration first using the registration link, or contact the Department Admin.',
+          kind: 'ready_registration',
+          linkDoc,
+          student,
+          returnReviewTitle: review.title,
+          returnReviewId: review.id,
         });
         return;
       }
@@ -493,7 +508,9 @@ export function TemporaryStudentIntakeView({
         setPhase({
           kind: 'submitted',
           title: 'Batch Registration Recorded',
-          subtitle: `Your verified Loyola profile for ${phase.linkDoc.batchName} is confirmed.`,
+          subtitle: phase.returnReviewTitle
+            ? `Registration recorded. Please reopen the ${phase.returnReviewTitle} QR to submit your review form.`
+            : `Your verified Loyola profile for ${phase.linkDoc.batchName} is confirmed.`,
           regNo: phase.student.regNo,
           studentName: phase.student.name,
         });
@@ -876,7 +893,13 @@ export function TemporaryStudentIntakeView({
                 </h1>
                 <p className="text-[14px] text-text-secondary leading-relaxed">
                   Only students listed on the authorized batch roster (such as{' '}
-                  <span className="font-mono text-on-surface">26pds017@loyolacollege.edu</span>) can access this form. Your name and department registration number will be prefilled automatically.
+                  <span className="font-mono text-on-surface">
+                    {exampleEmailForBatch({
+                      name: phase.linkDoc.batchName,
+                      id: phase.linkDoc.batchId,
+                    })}
+                  </span>
+                  ) can access this form. Your name and department registration number will be prefilled automatically.
                 </p>
               </div>
 
@@ -1099,6 +1122,8 @@ export function TemporaryStudentIntakeView({
               new Set((phase.linkDoc.guideNames ?? []).map((g) => g.trim()).filter(Boolean))
             );
             const isReviewStep = phase.kind === 'ready_onboarding_for_review';
+            const returnReviewTitle =
+              phase.kind === 'ready_registration' ? phase.returnReviewTitle : undefined;
             return (
               <form
                 onSubmit={(e) => void handleRegistrationSubmit(e)}
@@ -1110,6 +1135,8 @@ export function TemporaryStudentIntakeView({
                       {phase.linkDoc.batchName}
                       {isReviewStep
                         ? ` · Step 1 of 2: Profile Verification → ${phase.review.title}`
+                        : returnReviewTitle
+                        ? ` · Step 1: Registration First → ${returnReviewTitle}`
                         : ' · Student Registration'}
                     </span>
                     <h1 className="text-[22px] font-semibold text-on-surface mt-1">
@@ -1125,6 +1152,20 @@ export function TemporaryStudentIntakeView({
                     <span>Switch Account</span>
                   </button>
                 </div>
+
+                {returnReviewTitle && (
+                  <div
+                    role="status"
+                    className="rounded-[12px] bg-warning/10 border border-warning/30 px-4 py-3 text-[13px] text-warning flex items-start gap-2"
+                  >
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Registration required before this review.</strong> Complete your
+                      batch registration below first. After registering, reopen the{' '}
+                      <strong>{returnReviewTitle}</strong> QR to submit your review form.
+                    </span>
+                  </div>
+                )}
 
                 {/* Locked Identity Fields */}
                 <div className="apple-surface-inset rounded-[14px] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1212,6 +1253,8 @@ export function TemporaryStudentIntakeView({
                   <span>
                     {isReviewStep
                       ? `Verify Profile & Continue to ${phase.review.title}`
+                      : returnReviewTitle
+                      ? 'Complete Registration First'
                       : 'Complete Batch Registration'}
                   </span>
                 </button>

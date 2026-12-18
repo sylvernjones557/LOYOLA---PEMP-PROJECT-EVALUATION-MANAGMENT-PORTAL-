@@ -23,15 +23,17 @@ import { formatScore, formatSubmissionTime } from '../utils/scoring';
 import { downloadStoredDocument } from '../utils/storageClient';
 import { ImportedStudentDraft, parseStudentRosterFile } from '../utils/studentImport';
 import {
+  batchYearPrefix,
   displayRegNo,
+  exampleEmailForBatch,
+  exampleRegNoForBatch,
   formatRegNoInput,
   isValidRegNo,
   normalizeRegNo,
-  REG_NO_ERROR,
-  REG_NO_EXAMPLE,
-  REG_NO_RULE,
   regNoEmailLocalPart,
+  regNoErrorForBatch,
   regNoMatches,
+  regNoRuleForBatch,
 } from '../utils/regNo';
 
 function formatFileSize(bytes: number): string {
@@ -133,6 +135,35 @@ export function StudentsView() {
 
   if (!activeBatch) return null;
 
+  // Batch admission-year prefix for examples/hints. The roster's majority
+  // reg. number prefix wins (it is the real data); otherwise decode from
+  // the batch's startYear / name / id (2025 batch -> "25", never hard-coded).
+  const rosterYearPrefix = (() => {
+    const counts = new Map<string, number>();
+    for (const s of students) {
+      const yy = /^(\d{2})/.exec(s.regNo.trim())?.[1];
+      if (yy) counts.set(yy, (counts.get(yy) ?? 0) + 1);
+    }
+    let best = '';
+    let bestCount = 0;
+    for (const [yy, n] of counts) {
+      if (n > bestCount) {
+        best = yy;
+        bestCount = n;
+      }
+    }
+    return best;
+  })();
+  const batchYearSource = rosterYearPrefix
+    ? { startYear: 2000 + Number(rosterYearPrefix) }
+    : activeBatch;
+  const expectedYy = batchYearPrefix(batchYearSource);
+  const regExample = exampleRegNoForBatch(batchYearSource);
+  const emailExample = exampleEmailForBatch(batchYearSource);
+  const regRule = regNoRuleForBatch(batchYearSource);
+  const typedYy = /^\d{2}/.test(regNo.trim()) ? regNo.trim().slice(0, 2) : '';
+  const regYearMismatch = Boolean(expectedYy && typedYy && typedYy !== expectedYy);
+
   const openCreateModal = () => {
     setEditingStudent(null);
     setRegNo('');
@@ -178,7 +209,7 @@ export function StudentsView() {
     }
     const canonicalRegNo = normalizeRegNo(regNo);
     if (!isValidRegNo(canonicalRegNo)) {
-      setFormError(REG_NO_ERROR);
+      setFormError(regNoErrorForBatch(batchYearSource));
       return;
     }
 
@@ -508,16 +539,21 @@ export function StudentsView() {
                 required
                 value={regNo}
                 onChange={(e) => handleRegNoChange(e.target.value)}
-                placeholder={`e.g., ${REG_NO_EXAMPLE}`}
+                placeholder={`e.g., ${regExample}`}
                 maxLength={10}
                 autoCapitalize="characters"
                 spellCheck={false}
                 className="w-full rounded-[11px] bg-black/45 border border-white/[0.12] px-3.5 py-2.5 text-[14px] font-mono text-on-surface"
               />
               <p className="text-[11.5px] text-text-secondary">
-                Format <span className="font-mono text-on-surface">{REG_NO_RULE}</span> — year, PDS (PG Data
+                Format <span className="font-mono text-on-surface">{regRule}</span> — year, PDS (PG Data
                 Science), 3-digit roll number.
               </p>
+              {regYearMismatch && (
+                <p className="text-[11.5px] text-warning">
+                  This batch's reg. numbers start with {expectedYy}-… — please check the year prefix.
+                </p>
+              )}
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium text-on-surface">Student Name *</label>
@@ -541,7 +577,7 @@ export function StudentsView() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="26pds017@loyolacollege.edu"
+              placeholder={emailExample}
               className="w-full rounded-[11px] bg-black/45 border border-white/[0.12] px-3.5 py-2.5 text-[14px] font-mono text-on-surface"
             />
           </div>
@@ -664,7 +700,7 @@ export function StudentsView() {
           <p className="text-[13.5px] text-text-secondary">
             Found <strong className="text-on-surface">{importPreview?.drafts.length ?? 0}</strong> valid students
             {importPreview?.skippedRows
-              ? ` (${importPreview.skippedRows} skipped — duplicate, incomplete, or register number not in ${REG_NO_EXAMPLE} format)`
+              ? ` (${importPreview.skippedRows} skipped — duplicate, incomplete, or register number not in ${regExample} format)`
               : ''}
             .
           </p>

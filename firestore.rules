@@ -357,7 +357,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'token', 'batchId', 'batchName', 'mode', 'reviewId', 'reviewTitle',
-          'isOpen', 'guideNames', 'expiresAtIso', 'createdByEmail', 'createdAt', 'updatedAt'
+          'isOpen', 'guideNames', 'reviewCount', 'inlineRegistrationAllowed',
+          'expiresAtIso', 'createdByEmail', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.token) && data.token.size() >= 20 && data.token.size() <= 64
         && isValidId(data.batchId) && data.batchId.size() <= 80
@@ -369,6 +370,10 @@ service cloud.firestore {
         && (!('guideNames' in data)
           || (data.guideNames is list && data.guideNames.size() <= 7
             && (data.guideNames.size() == 0 || (data.guideNames[0] is string && data.guideNames[0].size() <= 120))))
+        && (!('reviewCount' in data)
+          || (data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100))
+        && (!('inlineRegistrationAllowed' in data)
+          || data.inlineRegistrationAllowed is bool)
         && data.expiresAtIso is string && data.expiresAtIso.size() <= 64
         && isValidEmail(data.createdByEmail)
         && data.createdAt is timestamp
@@ -555,16 +560,17 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/batches/$(batchId))
             && (
               get(/databases/$(database)/documents/batches/$(batchId)).data.registrationLinkOpen == true
-              // Combined one-go flow: a Pending student arriving via the
-              // Review QR completes registration inside the review flow
-              // (onboarding). Allow that save while the batch's active QR
-              // review accepts submissions, even if the standalone
-              // registration link is OFF. Still self-only (email match
-              // above) and still Pending->Registered only (branch below).
+              // A Pending student arriving via an open review QR may complete
+              // (self-only) registration while that QR is active, even if the
+              // standalone registration link is OFF. This covers: (a) the
+              // combined one-go flow on the batch's only/earliest review and
+              // (b) the forced registration-first step on later reviews —
+              // the review form itself stays locked until registration is
+              // Registered (enforced on submission create below). Still
+              // self-only (email match above) and Pending->Registered only.
               || (get(/databases/$(database)/documents/batches/$(batchId)).data.get('activeQrReviewId', '') != ''
                 && exists(/databases/$(database)/documents/batches/$(batchId)/reviews/$(get(/databases/$(database)/documents/batches/$(batchId)).data.get('activeQrReviewId', '')))
-                && get(/databases/$(database)/documents/batches/$(batchId)/reviews/$(get(/databases/$(database)/documents/batches/$(batchId)).data.get('activeQrReviewId', ''))).data.submissionLinkOpen == true
-                && get(/databases/$(database)/documents/batches/$(batchId)/reviews/$(get(/databases/$(database)/documents/batches/$(batchId)).data.get('activeQrReviewId', ''))).data.order == 0)
+                && get(/databases/$(database)/documents/batches/$(batchId)/reviews/$(get(/databases/$(database)/documents/batches/$(batchId)).data.get('activeQrReviewId', ''))).data.submissionLinkOpen == true)
             )
             && incoming().id == existing().id
             && incoming().batchId == existing().batchId
@@ -641,6 +647,12 @@ service cloud.firestore {
               && get(/databases/$(database)/documents/batches/$(batchId)/reviews/$(incoming().reviewId)).data.submissionLinkOpen == true
               && get(/databases/$(database)/documents/batches/$(batchId)/students/$(incoming().studentId)).data.email == userEmail()
               && get(/databases/$(database)/documents/batches/$(batchId)/students/$(incoming().studentId)).data.active == true
+              // Safety gate: students may submit only AFTER registration.
+              // The combined first/only-review flow registers the student
+              // (Pending -> Registered) before creating the submission, and
+              // later reviews force that registration as a separate first
+              // step. Admin-created submissions are exempt above.
+              && get(/databases/$(database)/documents/batches/$(batchId)/students/$(incoming().studentId)).data.get('registrationStatus', 'Pending') == 'Registered'
               && incoming().studentName == get(/databases/$(database)/documents/batches/$(batchId)/students/$(incoming().studentId)).data.name
               && incoming().regNo == get(/databases/$(database)/documents/batches/$(batchId)/students/$(incoming().studentId)).data.regNo)
           );

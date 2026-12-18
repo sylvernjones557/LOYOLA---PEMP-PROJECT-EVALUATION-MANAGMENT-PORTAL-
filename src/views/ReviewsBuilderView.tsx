@@ -37,6 +37,7 @@ import {
   ReviewLifecycleStatus,
 } from '../types/portal';
 import { computeDaysBetweenDates, createRandomToken } from '../utils/scoring';
+import { exampleRegNoForBatch } from '../utils/regNo';
 
 const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
   heading: 'Section Heading',
@@ -1239,7 +1240,7 @@ export function ReviewsBuilderView() {
               <input
                 type="text"
                 readOnly
-                value="26-PDS-017"
+                value={exampleRegNoForBatch(activeBatch)}
                 className="w-full rounded-[9px] bg-black/40 border border-white/[0.08] px-3 py-2 text-[13.5px] font-mono text-text-secondary"
               />
             </div>

@@ -9,10 +9,60 @@
  */
 
 export const REG_NO_PATTERN = /^\d{2}-PDS-\d{3}$/;
-export const REG_NO_EXAMPLE = '26-PDS-017';
-export const REG_NO_RULE = 'YY-PDS-NNN (e.g. 26-PDS-017)';
+/** Generic fallbacks — prefer the batch-derived helpers below for UI text. */
+export const REG_NO_EXAMPLE = 'YY-PDS-017';
+export const REG_NO_RULE = 'YY-PDS-NNN';
 export const REG_NO_ERROR =
-  'Registration number must be in the format 26-PDS-017: 2-digit year, PDS (PG Data Science), and a 3-digit roll number.';
+  'Registration number must be in YY-PDS-NNN format: 2-digit year of admission, PDS (PG Data Science), and a 3-digit roll number.';
+
+export interface BatchYearSource {
+  startYear?: number | null;
+  name?: string | null;
+  id?: string | null;
+}
+
+/**
+ * Two-digit admission-year prefix for a batch, decoded from its startYear
+ * field first, then the first 20xx year in its display name / id
+ * (e.g. startYear 2025 or "Batch 2025-2027" -> "25"). Returns '' when the
+ * batch carries no decodable year.
+ */
+export function batchYearPrefix(source?: BatchYearSource | null): string {
+  const startYear = Number(source?.startYear);
+  if (Number.isFinite(startYear) && startYear >= 2000 && startYear < 2100) {
+    return String(startYear % 100).padStart(2, '0');
+  }
+  const text = `${source?.name ?? ''} ${source?.id ?? ''}`;
+  const fullYear = /(20\d{2})/.exec(text);
+  if (fullYear) return fullYear[1].slice(2);
+  return '';
+}
+
+/** Batch-specific example reg. no.: 2025 batch -> "25-PDS-017". */
+export function exampleRegNoForBatch(source?: BatchYearSource | null): string {
+  const yy = batchYearPrefix(source);
+  return yy ? `${yy}-PDS-017` : REG_NO_EXAMPLE;
+}
+
+/** Batch-specific example college email: 2025 batch -> "25pds017@loyolacollege.edu". */
+export function exampleEmailForBatch(source?: BatchYearSource | null): string {
+  const yy = batchYearPrefix(source);
+  return yy ? `${yy}pds017@loyolacollege.edu` : 'YYpds017@loyolacollege.edu';
+}
+
+/** Batch-specific format rule text for form hints. */
+export function regNoRuleForBatch(source?: BatchYearSource | null): string {
+  const yy = batchYearPrefix(source);
+  return yy ? `${yy}-PDS-NNN (e.g. ${yy}-PDS-017)` : REG_NO_RULE;
+}
+
+/** Batch-specific validation error for form hints. */
+export function regNoErrorForBatch(source?: BatchYearSource | null): string {
+  const yy = batchYearPrefix(source);
+  return yy
+    ? `Registration number must be in ${yy}-PDS-NNN format for this batch: 2-digit year of admission (${yy} = batch starting year), PDS (PG Data Science), and a 3-digit roll number.`
+    : REG_NO_ERROR;
+}
 
 /** Uppercases, strips separators and re-applies the canonical hyphens. */
 export function normalizeRegNo(raw: string): string {
