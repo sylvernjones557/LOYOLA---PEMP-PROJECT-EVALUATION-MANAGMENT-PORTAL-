@@ -1,7 +1,28 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
+import committedFirebaseConfig from '../firebase-applet-config.json';
+
+// Environment override (used by the staging/unlive deployment to point at a
+// separate Firebase project + database). When no VITE_FIREBASE_* variables
+// are set — as in the live production build — the committed config below is
+// used unchanged, so production behaviour is identical.
+const env = import.meta.env;
+const firebaseConfig = {
+  ...committedFirebaseConfig,
+  ...(env.VITE_FIREBASE_API_KEY ? { apiKey: env.VITE_FIREBASE_API_KEY } : {}),
+  ...(env.VITE_FIREBASE_APP_ID ? { appId: env.VITE_FIREBASE_APP_ID } : {}),
+  ...(env.VITE_FIREBASE_AUTH_DOMAIN ? { authDomain: env.VITE_FIREBASE_AUTH_DOMAIN } : {}),
+  ...(env.VITE_FIREBASE_PROJECT_ID ? { projectId: env.VITE_FIREBASE_PROJECT_ID } : {}),
+  ...(env.VITE_FIREBASE_STORAGE_BUCKET
+    ? { storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET }
+    : {}),
+  ...(env.VITE_FIREBASE_MESSAGING_SENDER_ID
+    ? { messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID }
+    : {}),
+  firestoreDatabaseId:
+    env.VITE_FIRESTORE_DATABASE_ID || committedFirebaseConfig.firestoreDatabaseId,
+};
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);

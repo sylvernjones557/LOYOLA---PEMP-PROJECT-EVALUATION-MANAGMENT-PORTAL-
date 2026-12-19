@@ -53,9 +53,14 @@ interface FirebaseAppletConfig {
 
 // Public client config. Used as a fallback when firebase-applet-config.json is
 // not present in the serverless function bundle (Vercel only ships api/ + deps).
+// FIREBASE_PROJECT_ID / FIREBASE_DATABASE_ID env overrides let the staging
+// (unlive) deployment target a separate Firebase project/database; when unset
+// (production), the live values below are used unchanged.
 const FALLBACK_FIREBASE_CONFIG: FirebaseAppletConfig = {
-  projectId: 'loyola-pemp',
-  firestoreDatabaseId: 'ai-studio-loyolapem-957c2549-e654-46f0-a199-b3cde11c5ff5',
+  projectId: process.env.FIREBASE_PROJECT_ID?.trim() || 'loyola-pemp',
+  firestoreDatabaseId:
+    process.env.FIREBASE_DATABASE_ID?.trim() ||
+    'ai-studio-loyolapem-957c2549-e654-46f0-a199-b3cde11c5ff5',
 };
 
 const FIREBASE_JWKS = createRemoteJWKSet(
