@@ -46,7 +46,6 @@ import {
   isOfflineError,
 } from '../firebase';
 import { downloadStoredDocument, uploadReviewDocumentToServer } from '../utils/storageClient';
-import { ThemeToggle } from '../components/ThemeToggle';
 import { displayRegNo, exampleEmailForBatch } from '../utils/regNo';
 import { formatSubmissionTime } from '../utils/scoring';
 import { useToast } from '../context/PortalContext';
@@ -818,13 +817,10 @@ export function TemporaryStudentIntakeView({
           'radial-gradient(ellipse 75% 40% at 50% -10%, rgba(10, 132, 255, 0.14), transparent 70%)',
       }}
     >
-      <header className="relative sticky top-0 z-20 h-[56px] apple-chrome-bar border-b border-white/[0.08] px-4 sm:px-6 flex items-center justify-center">
+      <header className="sticky top-0 z-20 h-[56px] apple-chrome-bar border-b border-white/[0.08] px-4 sm:px-6 flex items-center justify-center">
         <span className="text-[12.5px] font-semibold tracking-[0.04em] uppercase text-text-secondary">
           LOYOLA PEMP · Data Science
         </span>
-        <div className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2">
-          <ThemeToggle />
-        </div>
       </header>
 
       <main className="flex-1 flex items-start justify-center px-4 py-8 sm:py-12">

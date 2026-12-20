@@ -23,7 +23,6 @@ import { ViewId } from '../types/portal';
 import { AnimatedBackButton } from './ui/animated-back-button';
 import { HaloPolishedNotification } from './ui/halo-notification';
 import { ToastViewport } from './ToastViewport';
-import { ThemeToggle } from './ThemeToggle';
 
 interface LayoutShellProps {
   children: React.ReactNode;
@@ -426,7 +425,6 @@ export function LayoutShell({ children }: LayoutShellProps) {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <ThemeToggle />
             {isMasterAdminCanvas ? (
               <>
                 <button
@@ -576,8 +574,6 @@ export function LayoutShell({ children }: LayoutShellProps) {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <ThemeToggle />
           {isMasterAdminCanvas ? (
             <div className="flex items-center gap-1.5 shrink-0">
               <button
@@ -632,7 +628,6 @@ export function LayoutShell({ children }: LayoutShellProps) {
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           )}
-          </div>
         </header>
 
         {!isMasterAdminCanvas && mobileMenuOpen && (
