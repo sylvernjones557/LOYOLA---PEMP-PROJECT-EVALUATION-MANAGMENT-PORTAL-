@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "material-3": {
+      "commit": "14385f2bf3804d8779f8b4db2604211f1e70b4c1",
+      "computedHash": "eb072deb6fb42a9e3ce1853ffd8420adb99dfbe1d6327bc22c5ad47edb77f56c",
+      "installMode": "copy",
+      "skillPath": "skills/material-3/SKILL.md",
+      "source": "hamen/material-3-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
