@@ -3,6 +3,7 @@ import { AlertTriangle, LogOut } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { ShaderRibbonCanvas } from '../components/ShaderRibbonCanvas';
 import { HaloPolishedNotification } from '../components/ui/halo-notification';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { usePortal } from '../context/PortalContext';
 
 const HERO_WORDS = ['LOYOLA', 'PEMP'] as const;
@@ -76,7 +77,8 @@ export function LandingPageView() {
             {publicConfig.departmentName} · {publicConfig.institutionName}
           </span>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle />
             {firebaseUser && authRole === 'unauthorized' ? (
               <button
                 type="button"
