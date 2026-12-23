@@ -164,7 +164,7 @@ export function BatchOverviewView() {
             }}
             className="self-start mb-1 min-h-[36px] px-3 text-[12.5px]"
           />
-          <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.025em] text-on-surface">
+          <h1 className="text-[23px] sm:text-[30px] font-semibold tracking-[-0.025em] text-on-surface">
             {activeBatch.name}
           </h1>
           <p className="text-[14px] text-text-secondary">
@@ -231,33 +231,33 @@ export function BatchOverviewView() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="apple-card card-flow rounded-[16px] p-5">
+        <div className="apple-card card-flow rounded-[16px] p-4 sm:p-5">
           <span className="text-[12px] text-text-secondary">Authorized Students</span>
-          <p className="text-[28px] font-semibold text-on-surface font-mono tabular-nums mt-1">
+          <p className="text-[22px] sm:text-[28px] font-semibold text-on-surface font-mono tabular-nums mt-1">
             {students.length}
           </p>
           <span className="badge-glow text-[11.5px] text-success font-mono">
             {registeredCount} registered
           </span>
         </div>
-        <div className="apple-card card-flow rounded-[16px] p-5">
+        <div className="apple-card card-flow rounded-[16px] p-4 sm:p-5">
           <span className="text-[12px] text-text-secondary">Batch Staff Evaluators</span>
-          <p className="text-[28px] font-semibold text-on-surface font-mono tabular-nums mt-1">
+          <p className="text-[22px] sm:text-[28px] font-semibold text-on-surface font-mono tabular-nums mt-1">
             {facultyList.length} / {MAX_FACULTY_SLOTS}
           </p>
           <span className="text-[11.5px] text-text-secondary">
             {facultyList.filter((f) => f.active).length} active
           </span>
         </div>
-        <div className="apple-card card-flow rounded-[16px] p-5">
+        <div className="apple-card card-flow rounded-[16px] p-4 sm:p-5">
           <span className="text-[12px] text-text-secondary">Configured Reviews</span>
-          <p className="text-[28px] font-semibold text-on-surface font-mono tabular-nums mt-1">
+          <p className="text-[22px] sm:text-[28px] font-semibold text-on-surface font-mono tabular-nums mt-1">
             {reviews.length}
           </p>
         </div>
-        <div className="apple-card card-flow rounded-[16px] p-5">
+        <div className="apple-card card-flow rounded-[16px] p-4 sm:p-5">
           <span className="text-[12px] text-text-secondary">Submitted Grades</span>
-          <p className="text-[28px] font-semibold text-[#0A84FF] font-mono tabular-nums mt-1">
+          <p className="text-[22px] sm:text-[28px] font-semibold text-[#0A84FF] font-mono tabular-nums mt-1">
             {submittedEvalCount}
           </p>
         </div>
@@ -268,7 +268,7 @@ export function BatchOverviewView() {
         <button
           type="button"
           onClick={() => navigate('students')}
-          className="apple-card card-flow rounded-[16px] p-5 text-left flex flex-col gap-2"
+          className="apple-card card-flow rounded-[16px] p-4 sm:p-5 text-left flex flex-col gap-2"
         >
           <Users className="w-5 h-5 text-[#0A84FF]" />
           <span className="text-[15px] font-semibold text-on-surface">Students</span>
@@ -280,7 +280,7 @@ export function BatchOverviewView() {
         <button
           type="button"
           onClick={() => navigate('faculty-panel')}
-          className="apple-card card-flow rounded-[16px] p-5 text-left flex flex-col gap-2"
+          className="apple-card card-flow rounded-[16px] p-4 sm:p-5 text-left flex flex-col gap-2"
         >
           <GraduationCap className="w-5 h-5 text-[#0A84FF]" />
           <span className="text-[15px] font-semibold text-on-surface">
@@ -294,7 +294,7 @@ export function BatchOverviewView() {
         <button
           type="button"
           onClick={() => navigate('qr-links')}
-          className="apple-card card-flow rounded-[16px] p-5 text-left flex flex-col gap-2"
+          className="apple-card card-flow rounded-[16px] p-4 sm:p-5 text-left flex flex-col gap-2"
         >
           <QrCode className="w-5 h-5 text-[#0A84FF]" />
           <span className="text-[15px] font-semibold text-on-surface">Single Batch QR</span>
@@ -306,7 +306,7 @@ export function BatchOverviewView() {
         <button
           type="button"
           onClick={() => navigate('reviews-builder')}
-          className="apple-card card-flow rounded-[16px] p-5 text-left flex flex-col gap-2"
+          className="apple-card card-flow rounded-[16px] p-4 sm:p-5 text-left flex flex-col gap-2"
         >
           <FileText className="w-5 h-5 text-[#0A84FF]" />
           <span className="text-[15px] font-semibold text-on-surface">Reviews &amp; Forms</span>
@@ -318,7 +318,7 @@ export function BatchOverviewView() {
         <button
           type="button"
           onClick={() => navigate('marking-schemes')}
-          className="apple-card card-flow rounded-[16px] p-5 text-left flex flex-col gap-2"
+          className="apple-card card-flow rounded-[16px] p-4 sm:p-5 text-left flex flex-col gap-2"
         >
           <SlidersHorizontal className="w-5 h-5 text-[#0A84FF]" />
           <span className="text-[15px] font-semibold text-on-surface">Marking Schemes</span>

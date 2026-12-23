@@ -317,7 +317,7 @@ export function StudentsView() {
             onClick={() => navigate('batch-overview')}
             className="mb-2 min-h-[36px] px-3 text-[12.5px]"
           />
-          <h1 className="text-[26px] font-semibold tracking-[-0.025em] text-on-surface">
+          <h1 className="text-[23px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface">
             Students Roster ({students.length})
           </h1>
           <p className="text-[13.5px] text-text-secondary">
@@ -365,7 +365,7 @@ export function StudentsView() {
           />
         </div>
 
-        <div className="inline-flex items-center bg-white/[0.06] border border-white/[0.08] rounded-[10px] p-1 self-start">
+        <div className="inline-flex max-w-full items-center overflow-x-auto no-scrollbar bg-white/[0.06] border border-white/[0.08] rounded-[10px] p-1 self-start">
           {(['all', 'Registered', 'Pending'] as const).map((tab) => (
             <button
               key={tab}

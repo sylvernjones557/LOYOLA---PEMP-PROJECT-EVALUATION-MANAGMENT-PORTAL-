@@ -101,7 +101,7 @@ export function QrLinksView() {
           onClick={() => navigate('batch-overview')}
           className="mb-2 min-h-[36px] px-3 text-[12.5px]"
         />
-        <h1 className="text-[26px] font-semibold tracking-[-0.025em] text-on-surface">
+        <h1 className="text-[23px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface">
           Single Batch QR
         </h1>
         <p className="text-[13.5px] text-text-secondary mt-0.5 max-w-xl">
@@ -110,7 +110,7 @@ export function QrLinksView() {
       </div>
 
       {/* Single Batch QR Control + Live QR Preview */}
-      <section className="apple-card rounded-[20px] p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <section className="apple-card rounded-[20px] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-center">
         <div className="lg:col-span-8 flex flex-col gap-5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
             <div className="flex flex-col gap-1 min-w-0">

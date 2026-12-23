@@ -28,7 +28,7 @@ export function AuditLogView() {
           <span className="text-[12.5px] font-medium text-[#0A84FF]">
             Governance Record
           </span>
-          <h1 className="text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
+          <h1 className="text-[23px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
             Audit Trail ({auditLogs.length})
           </h1>
         </div>
@@ -59,8 +59,16 @@ export function AuditLogView() {
             <span>No audit log entries recorded yet.</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-[13px]">
+          <div
+            className="overflow-x-auto overscroll-x-contain touch-pan-x"
+            role="region"
+            aria-label="Audit log table; swipe horizontally to view all columns"
+            tabIndex={0}
+          >
+            <p className="px-4 pt-3 text-[11px] text-text-secondary sm:hidden">
+              Swipe horizontally to view all audit columns →
+            </p>
+            <table className="w-full min-w-[680px] text-left border-collapse text-[13px]">
               <thead>
                 <tr className="border-b border-white/[0.08] text-text-secondary text-[12px]">
                   <th className="py-3 px-4 font-medium">Action</th>

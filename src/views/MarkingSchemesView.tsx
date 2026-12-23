@@ -146,7 +146,7 @@ export function MarkingSchemesView() {
           <span className="block text-[12.5px] font-medium text-[#0A84FF]">
             {activeBatch.name} · Rubric Configuration
           </span>
-          <h1 className="text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
+          <h1 className="text-[23px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
             Marking Schemes
           </h1>
           <p className="text-[13.5px] text-text-secondary">
@@ -193,7 +193,7 @@ export function MarkingSchemesView() {
         <form onSubmit={(e) => void handleSave(e)} className="flex flex-col gap-5">
           {/* Summary Bar */}
           <div className="apple-card rounded-[18px] p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
               <div>
                 <span className="text-[12px] text-text-secondary">Selected Review</span>
                 <p className="text-[17px] font-semibold text-on-surface">

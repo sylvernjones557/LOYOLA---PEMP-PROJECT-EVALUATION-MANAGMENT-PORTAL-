@@ -146,7 +146,7 @@ export function UniversalBoardView() {
           <span className="text-[12.5px] font-medium text-[#0A84FF]">
             {publicConfig.departmentName} · {publicConfig.institutionName}
           </span>
-          <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em] text-on-surface">
+          <h1 className="text-[24px] sm:text-[32px] font-semibold tracking-[-0.03em] text-on-surface">
             Academic Batches
           </h1>
           <p className="text-[14px] text-text-secondary max-w-2xl">
@@ -269,7 +269,7 @@ export function UniversalBoardView() {
                       </p>
                     )}
 
-                    <div className="grid grid-cols-4 gap-2 pt-3 border-t border-white/[0.07] text-[12.5px]">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-white/[0.07] text-[12.5px]">
                       <div>
                         <span className="text-text-secondary block text-[11px]">Students</span>
                         <span className="font-mono font-semibold text-on-surface tabular-nums">
@@ -367,7 +367,7 @@ export function UniversalBoardView() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium text-on-surface">Start Year</label>
               <input

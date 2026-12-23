@@ -489,7 +489,7 @@ export function ResultsTableView() {
           <span className="block text-[12.5px] font-medium text-[#0A84FF]">
             {activeBatch.name} · Multi-Faculty Marks &amp; Submissions
           </span>
-          <h1 className="text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
+          <h1 className="text-[23px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
             Evaluation Results Sheet
           </h1>
           <p className="text-[13.5px] text-text-secondary">
@@ -497,10 +497,10 @@ export function ResultsTableView() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
           {sortedReviews.length > 0 && (
             <div
-              className="inline-flex rounded-[10px] bg-black/50 border border-white/[0.12] p-1"
+              className="col-span-2 sm:col-span-1 inline-flex max-w-full overflow-x-auto rounded-[10px] bg-black/50 border border-white/[0.12] p-1"
               role="tablist"
               aria-label="Results view mode"
             >
@@ -537,7 +537,7 @@ export function ResultsTableView() {
             <select
               value={selectedReview?.id || ''}
               onChange={(e) => setSelectedReviewId(e.target.value)}
-              className="rounded-[10px] bg-black/50 border border-white/[0.12] px-3.5 py-2 text-[13.5px] text-on-surface min-h-[40px]"
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto min-w-0 max-w-full rounded-[10px] bg-black/50 border border-white/[0.12] px-3.5 py-2 text-[13.5px] text-on-surface min-h-[40px]"
             >
               {sortedReviews.map((rev) => (
                 <option key={rev.id} value={rev.id}>
@@ -551,7 +551,7 @@ export function ResultsTableView() {
             type="button"
             disabled={activeFilteredCount === 0}
             onClick={() => window.print()}
-            className="apple-btn-secondary min-h-[40px] px-3.5 rounded-[10px] text-[13px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
+            className="w-full sm:w-auto justify-center apple-btn-secondary min-h-[40px] px-2.5 sm:px-3.5 rounded-[10px] text-[12px] sm:text-[13px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
             title="Print cleanly on A4 Landscape"
           >
             <Printer className="w-4 h-4 text-[#0A84FF]" />
@@ -562,7 +562,7 @@ export function ResultsTableView() {
             type="button"
             disabled={activeFilteredCount === 0 || exportingType !== null}
             onClick={() => void handleExportExcel()}
-            className="apple-btn-secondary min-h-[40px] px-3.5 rounded-[10px] text-[13px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
+            className="w-full sm:w-auto justify-center apple-btn-secondary min-h-[40px] px-2.5 sm:px-3.5 rounded-[10px] text-[12px] sm:text-[13px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
           >
             {exportingType === 'excel' ? (
               <Loader2 className="w-4 h-4 motion-safe:animate-spin text-success" />
@@ -576,7 +576,7 @@ export function ResultsTableView() {
             type="button"
             disabled={activeFilteredCount === 0 || exportingType !== null}
             onClick={() => void handleExportPdf()}
-            className="apple-btn-primary min-h-[40px] px-3.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40"
+            className="w-full sm:w-auto justify-center apple-btn-primary min-h-[40px] px-2.5 sm:px-3.5 rounded-[10px] text-[12px] sm:text-[13px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40"
           >
             {exportingType === 'pdf' ? (
               <Loader2 className="w-4 h-4 motion-safe:animate-spin" />
@@ -634,13 +634,13 @@ export function ResultsTableView() {
         <>
           {/* Filter Controls */}
           <section className="apple-card rounded-[18px] p-4 sm:p-5 flex flex-col gap-3.5 no-print">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-center gap-2 text-[13px] font-semibold text-on-surface">
                 <Filter className="w-4 h-4 text-[#0A84FF]" />
                 <span>Filters</span>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="text-[12px] font-mono tabular-nums text-text-secondary">
+              <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 min-w-0">
+                <span className="text-[11.5px] sm:text-[12px] font-mono tabular-nums text-text-secondary">
                   Showing {activeFilteredCount} of {activeTotalCount} students
                 </span>
                 {filterSummaryText && (
@@ -777,8 +777,16 @@ export function ResultsTableView() {
                     </label>
                   </div>
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[12.5px]">
+                  <div
+                    className="overflow-x-auto overscroll-x-contain touch-pan-x"
+                    role="region"
+                    aria-label="Results table; swipe horizontally to view all columns"
+                    tabIndex={0}
+                  >
+                    <p className="mb-1 text-[11px] text-text-secondary sm:hidden">
+                      Swipe horizontally to view all columns →
+                    </p>
+                    <table className="w-full min-w-[820px] text-left border-collapse text-[12.5px]">
                       <thead>
                         <tr className="border-b border-white/[0.1] text-text-secondary text-[11px] uppercase tracking-[0.04em]">
                           <th className="py-2 pr-3 whitespace-nowrap">Staff</th>
@@ -843,8 +851,16 @@ export function ResultsTableView() {
                     No student records match your current filters.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[12.5px]">
+                  <div
+                    className="overflow-x-auto overscroll-x-contain touch-pan-x"
+                    role="region"
+                    aria-label="Results table; swipe horizontally to view all columns"
+                    tabIndex={0}
+                  >
+                    <p className="mb-1 text-[11px] text-text-secondary sm:hidden">
+                      Swipe horizontally to view all columns →
+                    </p>
+                    <table className="w-full min-w-[820px] text-left border-collapse text-[12.5px]">
                       <thead>
                         <tr className="border-b border-white/[0.1] text-text-secondary text-[11px] uppercase tracking-[0.04em]">
                           <th className="py-2.5 pr-3 whitespace-nowrap sticky left-0 z-10 bg-[#18181A]">
@@ -1043,8 +1059,16 @@ export function ResultsTableView() {
                     No student records match your current filters.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[12.5px]">
+                  <div
+                    className="overflow-x-auto overscroll-x-contain touch-pan-x"
+                    role="region"
+                    aria-label="Results table; swipe horizontally to view all columns"
+                    tabIndex={0}
+                  >
+                    <p className="mb-1 text-[11px] text-text-secondary sm:hidden">
+                      Swipe horizontally to view all columns →
+                    </p>
+                    <table className="w-full min-w-[820px] text-left border-collapse text-[12.5px]">
                       <thead>
                         <tr className="border-b border-white/[0.1] text-text-secondary text-[11px] uppercase tracking-[0.04em]">
                           <th className="py-2.5 pr-3 whitespace-nowrap sticky left-0 z-10 bg-[#18181A]">

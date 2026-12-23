@@ -155,7 +155,7 @@ export function FacultyPanelView() {
           <span className="block text-[12.5px] font-medium text-[#0A84FF]">
             {activeBatch.name} · Batch Staff Evaluators (Max {MAX_FACULTY_SLOTS})
           </span>
-          <h1 className="text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
+          <h1 className="text-[23px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
             Batch Staff Panel ({facultyList.length} / {MAX_FACULTY_SLOTS})
           </h1>
           <p className="text-[13.5px] text-text-secondary max-w-2xl">

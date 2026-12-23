@@ -420,7 +420,7 @@ export function ReviewsBuilderView() {
           <span className="block text-[12.5px] font-medium text-[#0A84FF]">
             {activeBatch.name} · Form &amp; Cadence Builder
           </span>
-          <h1 className="text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
+          <h1 className="text-[23px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
             Reviews &amp; Forms ({reviews.length})
           </h1>
           <p className="text-[13.5px] text-text-secondary">

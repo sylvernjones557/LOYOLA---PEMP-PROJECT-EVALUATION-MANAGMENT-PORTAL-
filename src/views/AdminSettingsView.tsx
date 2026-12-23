@@ -91,7 +91,7 @@ export function AdminSettingsView() {
           <span className="text-[12.5px] font-medium text-[#0A84FF]">
             Access Control
           </span>
-          <h1 className="text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
+          <h1 className="text-[23px] sm:text-[26px] font-semibold tracking-[-0.025em] text-on-surface mt-0.5">
             Admin Settings
           </h1>
           <p className="text-[13.5px] text-text-secondary max-w-2xl">
