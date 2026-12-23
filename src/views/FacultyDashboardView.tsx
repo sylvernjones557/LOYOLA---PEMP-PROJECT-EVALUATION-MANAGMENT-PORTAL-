@@ -268,7 +268,7 @@ export function FacultyDashboardView() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search reg. no., name, project…"
-                  className="staff-input pl-8"
+                  className="staff-input staff-input-with-icon"
                 />
               </div>
 

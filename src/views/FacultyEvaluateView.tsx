@@ -443,7 +443,7 @@ export function FacultyEvaluateView() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter students…"
-                className="staff-input pl-8"
+                className="staff-input staff-input-with-icon"
               />
             </div>
           </div>

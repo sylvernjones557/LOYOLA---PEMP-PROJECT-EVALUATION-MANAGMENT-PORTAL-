@@ -557,6 +557,26 @@
    (Student Details + Evaluate Marks). Flat surfaces, 1px borders, one accent,
    no gradients, glows or entrance animations.
    ========================================================================== */
+/* Portal (modal) content renders under <body>, outside .staff-console, so
+   the --sc-* variables must also have :root defaults or var() stays
+   unresolved there (transparent button fills/borders). The .staff-console
+   block below re-declares the same values in-scope. */
+:root {
+  --sc-bg: #0d0d0f;
+  --sc-panel: #141416;
+  --sc-card: #101012;
+  --sc-border: rgba(255, 255, 255, 0.09);
+  --sc-border-strong: rgba(255, 255, 255, 0.16);
+  --sc-text: #ececee;
+  --sc-muted: #a1a1a6;
+  --sc-dim: #6e6e73;
+  --sc-accent: #3b82f6;
+  --sc-accent-hover: #2563eb;
+  --sc-danger: #f87171;
+  --sc-warn: #fbbf24;
+  --sc-success: #34d399;
+}
+
 .staff-console {
   --sc-bg: #0d0d0f;
   --sc-panel: #141416;
@@ -700,6 +720,11 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* For inputs with a leading icon: Tailwind pl-* utilities lose to the
+   unlayered .staff-input padding shorthand, so use this class instead. */
+.staff-input-with-icon {
+  padding-left: 36px;
+}
 
 .staff-btn {
   display: inline-flex;
@@ -722,6 +747,7 @@
 }
 .staff-btn-primary {
   background: var(--sc-accent);
+  border-color: rgba(255, 255, 255, 0.18);
   color: #ffffff;
 }
 .staff-btn-primary:hover:not(:disabled) {
@@ -731,12 +757,12 @@
     0 6px 20px rgba(59, 130, 246, 0.22);
 }
 .staff-btn-secondary {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.06);
   border-color: var(--sc-border-strong);
   color: var(--sc-text);
 }
 .staff-btn-secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .staff-chip {
