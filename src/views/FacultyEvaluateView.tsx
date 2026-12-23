@@ -25,6 +25,7 @@ import {
 import { displayRegNo, regNoMatches } from '../utils/regNo';
 import { downloadStoredDocument } from '../utils/storageClient';
 import { collectStudentDocuments, reviewMeta } from '../utils/carryForward';
+import { isGuideStudent } from '../utils/guideStudents';
 
 export function FacultyEvaluateView() {
   const {
@@ -44,6 +45,7 @@ export function FacultyEvaluateView() {
   } = usePortal();
 
   const [search, setSearch] = useState('');
+  const [guideOnlyList, setGuideOnlyList] = useState(false);
   const [criterionScores, setCriterionScores] = useState<Record<string, number>>({});
   const [remarks, setRemarks] = useState('');
   const [savingDraft, setSavingDraft] = useState(false);
@@ -68,16 +70,24 @@ export function FacultyEvaluateView() {
     return activeStudents[0] ?? null;
   }, [activeStudents, selectedStudentId]);
 
+  const guideStudentCount = useMemo(
+    () => activeStudents.filter((s) => isGuideStudent(s, matchedFaculty?.name)).length,
+    [activeStudents, matchedFaculty]
+  );
+
   const filteredStudents = useMemo(() => {
+    const scoped = guideOnlyList
+      ? activeStudents.filter((s) => isGuideStudent(s, matchedFaculty?.name))
+      : activeStudents;
     const q = search.trim().toLowerCase();
-    if (!q) return activeStudents;
-    return activeStudents.filter(
+    if (!q) return scoped;
+    return scoped.filter(
       (s) =>
         regNoMatches(s.regNo, q) ||
         s.name.toLowerCase().includes(q) ||
         s.projectTitle.toLowerCase().includes(q)
     );
-  }, [activeStudents, search]);
+  }, [activeStudents, guideOnlyList, matchedFaculty, search]);
 
   const currentSubmission = useMemo(() => {
     if (!selectedReview || !selectedStudent) return null;
@@ -433,7 +443,8 @@ export function FacultyEvaluateView() {
             <div className="flex items-center justify-between">
               <span className="staff-label">Students</span>
               <span className="text-[11.5px] font-mono text-[var(--sc-dim)]">
-                {filteredStudents.length} / {activeStudents.length}
+                {filteredStudents.length} /{' '}
+                {guideOnlyList ? guideStudentCount : activeStudents.length}
               </span>
             </div>
             <div className="relative">
@@ -446,6 +457,20 @@ export function FacultyEvaluateView() {
                 className="staff-input staff-input-with-icon"
               />
             </div>
+            {matchedFaculty && (
+              <button
+                type="button"
+                onClick={() => setGuideOnlyList((v) => !v)}
+                aria-pressed={guideOnlyList}
+                className={`staff-chip self-start cursor-pointer ${
+                  guideOnlyList ? 'staff-chip-accent' : 'staff-chip-neutral'
+                }`}
+              >
+                {guideOnlyList
+                  ? `Showing my guide students (${guideStudentCount})`
+                  : `Show only my guide students (${guideStudentCount})`}
+              </button>
+            )}
           </div>
 
           <div className="p-1.5 flex flex-col gap-0.5 max-h-[calc(100vh-220px)] overflow-y-auto">
@@ -482,6 +507,9 @@ export function FacultyEvaluateView() {
                       }`}
                     >
                       {absent ? 'Absent' : hasSub ? 'Submitted' : 'No submission'}
+                      {isGuideStudent(st, matchedFaculty?.name) && (
+                        <span className="text-[#7DBCFF]"> · Your guide student</span>
+                      )}
                     </p>
                   </div>
 

@@ -798,6 +798,11 @@
   color: var(--sc-danger);
   border-color: rgba(248, 113, 113, 0.25);
 }
+.staff-chip-accent {
+  background: rgba(10, 132, 255, 0.14);
+  color: #7dbcff;
+  border-color: rgba(10, 132, 255, 0.35);
+}
 
 .staff-row {
   display: flex;

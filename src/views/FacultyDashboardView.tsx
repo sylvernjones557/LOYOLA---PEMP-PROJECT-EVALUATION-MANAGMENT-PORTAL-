@@ -5,6 +5,7 @@ import {
   Clock,
   Download,
   FileText,
+  GraduationCap,
   Lock,
   Search,
   XCircle,
@@ -18,6 +19,7 @@ import {
   reviewMeta,
   type StudentDocument,
 } from '../utils/carryForward';
+import { isGuideStudent } from '../utils/guideStudents';
 
 export function FacultyDashboardView() {
   const {
@@ -36,6 +38,24 @@ export function FacultyDashboardView() {
 
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'pending' | 'submitted_form' | 'graded'>('all');
+  const [guideOnly, setGuideOnly] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('pemp-staff-guide-only') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleGuideOnly = () => {
+    setGuideOnly((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('pemp-staff-guide-only', next ? '1' : '0');
+      } catch {
+        /* storage unavailable — filter still applies this session */
+      }
+      return next;
+    });
+  };
 
   const selectedReview = useMemo(
     () => reviews.find((r) => r.id === selectedReviewId) ?? reviews[0] ?? null,
@@ -127,9 +147,28 @@ export function FacultyDashboardView() {
     };
   }, [activeStudents, myEvalsByStudent, submissionsByStudent]);
 
+  const guideStudents = useMemo(
+    () => activeStudents.filter((s) => isGuideStudent(s, matchedFaculty?.name)),
+    [activeStudents, matchedFaculty]
+  );
+
+  const guideStats = useMemo(() => {
+    let submitted = 0;
+    let graded = 0;
+    let absent = 0;
+    for (const st of guideStudents) {
+      const hasSub = submissionsByStudent.has(st.id);
+      if (hasSub) submitted += 1;
+      else if (evaluationStarted) absent += 1;
+      if (myEvalsByStudent.get(st.id)?.status === 'Submitted') graded += 1;
+    }
+    return { total: guideStudents.length, submitted, graded, absent };
+  }, [guideStudents, submissionsByStudent, myEvalsByStudent, evaluationStarted]);
+
   const filteredStudents = useMemo(() => {
     const q = search.trim().toLowerCase();
     return activeStudents.filter((st) => {
+      if (guideOnly && !isGuideStudent(st, matchedFaculty?.name)) return false;
       const hasSub = submissionsByStudent.has(st.id);
       const ev = myEvalsByStudent.get(st.id);
       const absent = evaluationStarted && !hasSub;
@@ -145,7 +184,7 @@ export function FacultyDashboardView() {
         st.guideName.toLowerCase().includes(q)
       );
     });
-  }, [activeStudents, evaluationStarted, filterMode, myEvalsByStudent, search, submissionsByStudent]);
+  }, [activeStudents, evaluationStarted, filterMode, guideOnly, matchedFaculty, myEvalsByStudent, search, submissionsByStudent]);
 
   const handleDownload = (file: Parameters<typeof downloadStoredDocument>[0]) => {
     void downloadStoredDocument(file).catch((err) =>
@@ -245,6 +284,33 @@ export function FacultyDashboardView() {
         </div>
       </div>
 
+      {/* My Guide Students summary (staff who are project guides) */}
+      {matchedFaculty && guideStats.total > 0 && (
+        <div className="staff-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <GraduationCap className="w-4 h-4 text-[#7DBCFF] shrink-0" />
+            <p className="text-[12.5px] text-[var(--sc-muted)]">
+              <strong className="text-[var(--sc-text)] font-medium">Your guide students:</strong>{' '}
+              {guideStats.total} · Submitted: {guideStats.submitted} · Graded by you:{' '}
+              {guideStats.graded}
+              {guideStats.absent > 0 && (
+                <span className="text-red-300"> · Absent: {guideStats.absent}</span>
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={toggleGuideOnly}
+            aria-pressed={guideOnly}
+            className={`staff-chip ${
+              guideOnly ? 'staff-chip-accent' : 'staff-chip-neutral'
+            } min-h-[28px] px-2.5 cursor-pointer`}
+          >
+            {guideOnly ? 'Showing guide students only' : 'Show only my guide students'}
+          </button>
+        </div>
+      )}
+
       {/* Student list */}
       {!selectedReview ? (
         <div className="staff-panel p-8 text-center text-[13px] text-[var(--sc-muted)]">
@@ -256,7 +322,9 @@ export function FacultyDashboardView() {
             <div className="min-w-0">
               <h2 className="text-[15px] font-semibold truncate">{selectedReview.title}</h2>
               <p className="text-[12px] text-[var(--sc-muted)] mt-0.5">
-                {filteredStudents.length} of {activeStudents.length} students
+                {filteredStudents.length} of{' '}
+                {guideOnly ? guideStudents.length : activeStudents.length} students
+                {guideOnly ? ' (your guide students)' : ''}
               </p>
             </div>
 
@@ -271,6 +339,39 @@ export function FacultyDashboardView() {
                   className="staff-input staff-input-with-icon"
                 />
               </div>
+
+              {matchedFaculty && (
+                <div
+                  className="inline-flex rounded-[8px] border border-white/[0.1] bg-black/30 p-0.5"
+                  role="group"
+                  aria-label="Student scope"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!guideOnly}
+                    onClick={() => guideOnly && toggleGuideOnly()}
+                    className={`h-[34px] px-3 rounded-[6px] text-[12px] font-medium whitespace-nowrap transition-colors ${
+                      !guideOnly
+                        ? 'bg-white/[0.1] text-white'
+                        : 'text-[var(--sc-muted)] hover:text-white'
+                    }`}
+                  >
+                    All Students
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={guideOnly}
+                    onClick={() => !guideOnly && toggleGuideOnly()}
+                    className={`h-[34px] px-3 rounded-[6px] text-[12px] font-medium whitespace-nowrap transition-colors ${
+                      guideOnly
+                        ? 'bg-[#0A84FF] text-white'
+                        : 'text-[var(--sc-muted)] hover:text-white'
+                    }`}
+                  >
+                    My Guide Students ({guideStudents.length})
+                  </button>
+                </div>
+              )}
 
               <div className="inline-flex rounded-[8px] border border-white/[0.1] bg-black/30 p-0.5 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filter students">
                 {filterTabs.map((tab) => (
@@ -295,7 +396,11 @@ export function FacultyDashboardView() {
 
           {filteredStudents.length === 0 ? (
             <div className="p-8 text-center text-[13px] text-[var(--sc-muted)]">
-              No students match the current filter.
+              {guideOnly && guideStudents.length === 0
+                ? 'No students are assigned to you as guide in this batch yet. Guide assignment is set by the admin in the Students roster.'
+                : guideOnly
+                ? 'No guide students match the current filter.'
+                : 'No students match the current filter.'}
             </div>
           ) : (
             <div className="p-4 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">
@@ -304,6 +409,7 @@ export function FacultyDashboardView() {
                 const myEval = myEvalsByStudent.get(student.id);
                 const studentAbsent = evaluationStarted && !sub;
                 const isHalfRegistered = student.registrationStatus === 'Pending';
+                const isMyGuideStudent = isGuideStudent(student, matchedFaculty?.name);
                 const canEvaluate =
                   selectedReview.evaluationOpen === true &&
                   myEval?.status !== 'Submitted' &&
@@ -341,6 +447,11 @@ export function FacultyDashboardView() {
                           )}
                           {isHalfRegistered && (
                             <span className="staff-chip staff-chip-warn">Half Registration</span>
+                          )}
+                          {isMyGuideStudent && (
+                            <span className="staff-chip staff-chip-accent">
+                              Your Guide Student
+                            </span>
                           )}
                         </div>
                         <h3 className="text-[15px] font-semibold mt-1.5 truncate">{student.name}</h3>
