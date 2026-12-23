@@ -118,7 +118,6 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const ADMIN_LEASE_MS = 3.5 * 60 * 1000;
 const LOGIN_INTENT_STORAGE_KEY = 'pemp_login_intent';
 
 interface PortalContextValue {
@@ -198,7 +197,6 @@ interface PortalContextValue {
   ) => Promise<void>;
   deleteBatch: (batchId: string) => Promise<void>;
   toggleReviewEvaluationOpen: (batchId: string, reviewId: string, isOpen: boolean) => Promise<void>;
-  toggleBatchAdminSession: (batchId: string, isActive: boolean) => Promise<void>;
 
   // Unified Single Batch QR & Link Configuration
   configureBatchQrLink: (
@@ -652,7 +650,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
               query(
                 collection(db, 'batches'),
                 where('staffEmails', 'array-contains', email),
-                where('adminSessionActive', '==', true),
                 limit(25)
               )
             ).catch(() => null)
@@ -683,7 +680,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
               adminEmail: email,
               pendingInviteEmail: '',
               pendingInviteInvitedByEmail: '',
-              adminSessionExpiresAt: new Date(Date.now() + ADMIN_LEASE_MS),
               updatedByEmail: email,
               updatedAt: serverTimestamp(),
             });
@@ -706,7 +702,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
               adminEmail: email,
               pendingInviteEmail: '',
               pendingInviteInvitedByEmail: '',
-              adminSessionExpiresAt: new Date(Date.now() + ADMIN_LEASE_MS),
               updatedByEmail: email,
               updatedAt: serverTimestamp(),
             });
@@ -732,24 +727,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
         const adminFlag = adminAccessResolved && currentAdminEmail === email && !!email;
 
         if (adminFlag) {
-          try {
-            await updateDoc(accessRef, {
-              adminSessionExpiresAt: new Date(Date.now() + ADMIN_LEASE_MS),
-              updatedByEmail: email,
-              updatedAt: serverTimestamp(),
-            });
-          } catch (err) {
-            console.warn('Unable to activate the admin session:', err);
-            setIsAdminAccount(false);
-            setStaffCandidateBatches([]);
-            setLoginError(
-              isOfflineError(err)
-                ? 'You appear to be offline. Reconnect to activate the admin session.'
-                : 'Admin identity was verified, but the admin session could not be activated. Please retry.'
-            );
-            return;
-          }
-
           await Promise.all([
             (async () => {
               try {
@@ -780,30 +757,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
                 console.warn('Unable to initialize portal config:', err);
               }
             })(),
-            (async () => {
-              // Activate every batch for this admin session: staff sign-in is only
-              // permitted while the single admin is signed in and active.
-              try {
-                const myBatchesSnap = await getDocs(
-                  query(collection(db, 'batches'), limit(200))
-                );
-                const inactiveBatches = myBatchesSnap.docs.filter(
-                  (d) => (d.data() as Batch).adminSessionActive !== true
-                );
-                if (inactiveBatches.length > 0) {
-                  const wb = writeBatch(db);
-                  inactiveBatches.forEach((d) =>
-                    wb.update(d.ref, {
-                      adminSessionActive: true,
-                      updatedAt: serverTimestamp(),
-                    })
-                  );
-                  await wb.commit();
-                }
-              } catch (err) {
-                console.warn('Unable to activate admin batches on sign-in:', err);
-              }
-            })(),
           ]);
 
           setIsAdminAccount(true);
@@ -815,27 +768,15 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // Otherwise resolve Staff role scoped to batches where this email is listed
-        // AND the batch's owning Admin is currently signed in active (adminSessionActive === true)
+        // Otherwise resolve Staff role scoped to batches where this email is listed.
+        // (The former admin-session lease gate was removed 2026-12-23 at the
+        // owner's request so staff sign-in works independently of admin presence.)
         const staffBatchesSnap = await staffBatchesPromise;
         const assignedBatches: Batch[] = staffBatchesSnap
           ? staffBatchesSnap.docs.map((d) => d.data() as Batch)
           : [];
 
-        const activeAdminBatches = assignedBatches.filter(
-          (b) => b.adminSessionActive === true
-        );
-
-        if (assignedBatches.length > 0 && activeAdminBatches.length === 0) {
-          setIsAdminAccount(false);
-          setStaffCandidateBatches([]);
-          setLoginError(
-            'Staff sign-in is paused while your Batch Administrator is inactive. Ask your administrator to enable Staff Login.'
-          );
-          return;
-        }
-
-        if (activeAdminBatches.length === 0) {
+        if (assignedBatches.length === 0) {
           setIsAdminAccount(false);
           setStaffCandidateBatches([]);
           setLoginError(
@@ -851,15 +792,13 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
         }
 
         setIsAdminAccount(false);
-        setStaffCandidateBatches(activeAdminBatches);
-        if (activeAdminBatches.length > 0) {
-          setWorkspaceRoleOverride('faculty');
-          setActiveView('faculty-dashboard');
-          // Intentionally no audit-log write here: firestore.rules only allow
-          // admins to create auditLogs, so a staff sign-in audit write always
-          // failed - and awaiting it delayed first staff login by a full
-          // (doomed) network round-trip on slow connections.
-        }
+        setStaffCandidateBatches(assignedBatches);
+        setWorkspaceRoleOverride('faculty');
+        setActiveView('faculty-dashboard');
+        // Intentionally no audit-log write here: firestore.rules only allow
+        // admins to create auditLogs, so a staff sign-in audit write always
+        // failed - and awaiting it delayed first staff login by a full
+        // (doomed) network round-trip on slow connections.
       } catch (err) {
         console.error('Role resolution error:', err);
         setIsAdminAccount(false);
@@ -871,37 +810,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
 
     return unsubscribe;
   }, [writeAuditLog]);
-
-  // Renew a short-lived admin-active lease while the current admin is signed in.
-  // If the tab/browser crashes, staff authorization naturally expires after ~3.5m.
-  useEffect(() => {
-    if (!isAdminAccount || !roleChecked) return;
-    const email = (auth.currentUser?.email ?? '').trim().toLowerCase();
-    const renewLease = async () => {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-      try {
-        await updateDoc(doc(db, 'adminSettings', 'access'), {
-          adminSessionExpiresAt: new Date(Date.now() + ADMIN_LEASE_MS),
-          updatedByEmail: email,
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        console.warn('Unable to renew admin session lease:', err);
-      }
-    };
-    const timer = window.setInterval(() => void renewLease(), 45 * 1000);
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') void renewLease();
-    };
-    const onOnline = () => void renewLease();
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('online', onOnline);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('online', onOnline);
-    };
-  }, [isAdminAccount, roleChecked]);
 
   // Keep the single-admin access document live. If admin access is transferred
   // to another Google account, the previous admin's open session is locked out
@@ -973,7 +881,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
             adminEmail,
             pendingInviteEmail: '',
             pendingInviteInvitedByEmail: '',
-            adminSessionExpiresAt: new Date(Date.now() + ADMIN_LEASE_MS),
             updatedByEmail: actorEmail,
             updatedAt: serverTimestamp(),
           });
@@ -1046,7 +953,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       : query(
           collection(db, 'batches'),
           where('staffEmails', 'array-contains', email),
-          where('adminSessionActive', '==', true),
           limit(25)
         );
 
@@ -1054,9 +960,9 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       batchesQuery,
       (snap) => {
         const rawList = snap.docs.map((d) => d.data() as Batch);
-        const list = (
-          isAdminAccount ? rawList : rawList.filter((b) => b.adminSessionActive === true)
-        ).sort((a, b) => b.startYear - a.startYear || a.name.localeCompare(b.name));
+        const list = rawList.sort(
+          (a, b) => b.startYear - a.startYear || a.name.localeCompare(b.name)
+        );
 
         setBatches(list);
         if (!isAdminAccount) {
@@ -1578,7 +1484,7 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
   // Plain email+password sign-in for staff test accounts. The UI form is
   // rendered only on the staging build (deploymentProjectId check in
   // LandingPageView); role resolution afterwards is identical to Google
-  // sign-in (roster staff match + admin-session lease). The live build
+  // sign-in (roster staff match). The live build
   // never shows this form, and live rules remain Google-only.
   const signInWithPassword = useCallback(async (email: string, password: string) => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -1596,33 +1502,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOutAccount = useCallback(async () => {
-    if (isAdminAccount) {
-      try {
-        await updateDoc(doc(db, 'adminSettings', 'access'), {
-          adminSessionExpiresAt: new Date(0),
-          updatedByEmail: firebaseUser?.email?.trim().toLowerCase() || '',
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        // The lease will expire automatically if this best-effort revoke fails.
-        console.warn('Could not revoke admin session lease on sign-out:', err);
-      }
-    }
-    try {
-      if (isAdminAccount && batches.length > 0) {
-        const wb = writeBatch(db);
-        batches.forEach((b) => {
-          wb.update(doc(db, 'batches', b.id), {
-            adminSessionActive: false,
-            updatedAt: serverTimestamp(),
-          });
-        });
-        await wb.commit();
-      }
-    } catch (err) {
-      console.warn('Could not pause batch admin sessions on sign-out:', err);
-    }
-
     await writeAuditLog(
       'sign_out',
       activeBatchId ?? '',
@@ -1630,7 +1509,7 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       firebaseUser?.email || ''
     );
     await signOut(auth);
-  }, [activeBatchId, batches, firebaseUser?.email, isAdminAccount, writeAuditLog]);
+  }, [activeBatchId, firebaseUser?.email, writeAuditLog]);
 
   const syncPortalPublicCounts = useCallback(
     async (batchCountDelta = 0) => {
@@ -1677,7 +1556,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
           description: payload.description.trim(),
           ownerAdminUid: user.uid,
           ownerAdminEmail: actorEmail,
-          adminSessionActive: true,
           evaluationOpen: false,
           staffEmails: [],
           activeGuideNames: [],
@@ -1811,31 +1689,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       }
     },
     [batches, reviews, showToast, writeAuditLog]
-  );
-
-  const toggleBatchAdminSession: PortalContextValue['toggleBatchAdminSession'] = useCallback(
-    async (batchId, isActive) => {
-      const target = batches.find((b) => b.id === batchId);
-      try {
-        await updateDoc(doc(db, 'batches', batchId), {
-          adminSessionActive: isActive,
-          updatedAt: serverTimestamp(),
-        });
-        await writeAuditLog(
-          'manage_batch',
-          batchId,
-          isActive ? 'Activated batch staff sign-in access' : 'Paused batch staff sign-in access',
-          target?.name || batchId
-        );
-        showToast(
-          isActive ? 'Batch staff login enabled' : 'Batch staff login paused',
-          isActive ? 'success' : 'info'
-        );
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, `batches/${batchId}`);
-      }
-    },
-    [batches, showToast, writeAuditLog]
   );
 
   // Unified Single Batch QR & Link Configuration
@@ -2737,7 +2590,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       updateBatch,
       deleteBatch,
       toggleReviewEvaluationOpen,
-      toggleBatchAdminSession,
       configureBatchQrLink,
       toggleBatchRegistrationLink,
       toggleReviewSubmissionLink,
@@ -2801,7 +2653,6 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       updateBatch,
       deleteBatch,
       toggleReviewEvaluationOpen,
-      toggleBatchAdminSession,
       configureBatchQrLink,
       toggleBatchRegistrationLink,
       toggleReviewSubmissionLink,

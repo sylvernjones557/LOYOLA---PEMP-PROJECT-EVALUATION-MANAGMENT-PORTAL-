@@ -300,17 +300,7 @@ export function UniversalBoardView() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-[12px] text-text-secondary pt-1">
-                      <span>
-                        Staff Login:{' '}
-                        <strong
-                          className={
-                            batch.adminSessionActive ? 'text-success' : 'text-text-secondary'
-                          }
-                        >
-                          {batch.adminSessionActive ? 'Active' : 'Paused'}
-                        </strong>
-                      </span>
+                    <div className="flex items-center justify-end text-[12px] text-text-secondary pt-1">
                       <span>
                         Batch QR:{' '}
                         <strong

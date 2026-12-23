@@ -7,7 +7,6 @@ import {
   Loader2,
   Power,
   QrCode,
-  ShieldCheck,
   SlidersHorizontal,
   Table2,
   Users,
@@ -31,12 +30,10 @@ export function BatchOverviewView() {
     navigate,
     selectBatch,
     toggleReviewEvaluationOpen,
-    toggleBatchAdminSession,
     showToast,
   } = usePortal();
 
   const [evalBusy, setEvalBusy] = useState(false);
-  const [sessionBusy, setSessionBusy] = useState(false);
   const [evalConfirmOpen, setEvalConfirmOpen] = useState(false);
   const [evalModalReviewId, setEvalModalReviewId] = useState('');
 
@@ -154,18 +151,6 @@ export function BatchOverviewView() {
     setEvalConfirmOpen(true);
   };
 
-  const handleToggleSession = async () => {
-    if (sessionBusy) return;
-    setSessionBusy(true);
-    try {
-      await toggleBatchAdminSession(activeBatch.id, !activeBatch.adminSessionActive);
-    } catch (err) {
-      showToast(formatFirebaseError(err, 'Failed to update staff sign-in gate.'), 'warning');
-    } finally {
-      setSessionBusy(false);
-    }
-  };
-
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -200,8 +185,8 @@ export function BatchOverviewView() {
         </button>
       </div>
 
-      {/* Live Staff Access & Evaluation Gate Controls */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Live Evaluation Gate Control */}
+      <section className="grid grid-cols-1 gap-4">
         <div className="apple-card card-flow rounded-[18px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
@@ -242,41 +227,6 @@ export function BatchOverviewView() {
           </button>
         </div>
 
-        <div className="apple-card card-flow rounded-[18px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <ShieldCheck
-                className={`w-4 h-4 ${
-                  activeBatch.adminSessionActive ? 'text-success' : 'text-warning'
-                }`}
-              />
-              <h2 className="text-[16px] font-semibold text-on-surface">
-                Staff Sign-In Gate
-              </h2>
-              <span
-                className={`badge-glow text-[12px] font-semibold ${
-                  activeBatch.adminSessionActive ? 'text-success' : 'text-warning'
-                }`}
-              >
-                · {activeBatch.adminSessionActive ? 'Active' : 'Paused'}
-              </span>
-            </div>
-            <p className="text-[12.5px] text-text-secondary">
-              {activeBatch.adminSessionActive
-                ? 'Assigned batch staff can sign in.'
-                : 'Staff sign-in is paused for this batch.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={sessionBusy}
-            onClick={() => void handleToggleSession()}
-            className={`apple-btn-secondary min-h-[40px] px-4 rounded-[10px] text-[13px] font-medium shrink-0 inline-flex items-center justify-center gap-1.5 disabled:opacity-50 ${sessionBusy || activeBatch.adminSessionActive ? 'halo-btn-running' : ''}`}
-          >
-            {sessionBusy && <Loader2 className="w-3.5 h-3.5 motion-safe:animate-spin" />}
-            <span>{activeBatch.adminSessionActive ? 'Pause Staff Login' : 'Allow Staff Login'}</span>
-          </button>
-        </div>
       </section>
 
       {/* KPI Strip */}

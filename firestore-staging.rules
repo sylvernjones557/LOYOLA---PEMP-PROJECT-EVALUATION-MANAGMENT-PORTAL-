@@ -76,19 +76,13 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/batches/$(batchId));
     }
 
-    function isAdminSessionActive() {
-      return exists(/databases/$(database)/documents/adminSettings/access)
-        && ('adminSessionExpiresAt' in get(/databases/$(database)/documents/adminSettings/access).data)
-        && get(/databases/$(database)/documents/adminSettings/access).data.adminSessionExpiresAt is timestamp
-        && get(/databases/$(database)/documents/adminSettings/access).data.adminSessionExpiresAt > request.time;
-    }
-
+    // Admin-session lease gate removed 2026-12-23 (owner decision): staff
+    // access depends only on roster assignment (active staff doc + staffEmails),
+    // never on whether an admin is currently signed in.
     function isActiveBatchStaff(batchId) {
       let b = get(/databases/$(database)/documents/batches/$(batchId)).data;
       return isVerifiedGoogleUser()
         && exists(/databases/$(database)/documents/batches/$(batchId))
-        && b.adminSessionActive == true
-        && isAdminSessionActive()
         && userEmail() in b.staffEmails;
     }
 
@@ -168,7 +162,7 @@ service cloud.firestore {
     function isValidBatch(data) {
       return data.keys().hasAll([
           'id', 'name', 'program', 'startYear', 'endYear', 'status', 'description',
-          'ownerAdminUid', 'ownerAdminEmail', 'adminSessionActive', 'evaluationOpen', 'staffEmails',
+          'ownerAdminUid', 'ownerAdminEmail', 'evaluationOpen', 'staffEmails',
           'studentCount', 'reviewCount', 'registrationLinkOpen', 'registrationLinkToken',
           'createdAt', 'updatedAt'
         ])
@@ -188,7 +182,7 @@ service cloud.firestore {
         && data.description is string && data.description.size() <= 600
         && isValidId(data.ownerAdminUid)
         && isValidEmail(data.ownerAdminEmail)
-        && data.adminSessionActive is bool
+        && (!('adminSessionActive' in data) || data.adminSessionActive is bool)
         && data.evaluationOpen is bool
         && data.staffEmails is list && data.staffEmails.size() <= 7
         && (data.staffEmails.size() == 0 || (data.staffEmails[0] is string && data.staffEmails[0].size() <= 200))
@@ -502,8 +496,6 @@ service cloud.firestore {
       );
       allow list: if isAdmin() || (
         isVerifiedGoogleUser()
-        && resource.data.adminSessionActive == true
-        && isAdminSessionActive()
         && userEmail() in resource.data.staffEmails
       );
       allow create: if isValidId(batchId) && isAdmin() && isValidBatch(incoming())

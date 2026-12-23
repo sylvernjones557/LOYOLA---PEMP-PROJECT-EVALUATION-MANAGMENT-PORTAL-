@@ -115,7 +115,8 @@ export interface Batch {
   description: string;
   ownerAdminUid: string;
   ownerAdminEmail: string;
-  adminSessionActive: boolean;
+  /** Legacy field (pre-2026-12-23 lease gate); no longer written or enforced. */
+  adminSessionActive?: boolean;
   evaluationOpen: boolean;
   staffEmails: string[];
   studentCount: number;

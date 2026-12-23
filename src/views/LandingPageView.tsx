@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, LogOut } from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff, LogOut } from 'lucide-react';
+import { AppleModal } from '../components/AppleModal';
 import { AnimatePresence } from 'motion/react';
 import { ShaderRibbonCanvas } from '../components/ShaderRibbonCanvas';
 import { HaloPolishedNotification } from '../components/ui/halo-notification';
@@ -35,6 +36,8 @@ export function LandingPageView() {
   const [staffEmail, setStaffEmail] = useState('');
   const [staffPassword, setStaffPassword] = useState('');
   const [staffPwBusy, setStaffPwBusy] = useState(false);
+  const [staffModalOpen, setStaffModalOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [heroVisible, setHeroVisible] = useState<boolean>(() =>
     getInitialReducedMotion()
   );
@@ -215,7 +218,11 @@ export function LandingPageView() {
               <button
                 type="button"
                 disabled={authLoading}
-                onClick={() => void signInWithGoogle('faculty')}
+                onClick={() =>
+                  deploymentProjectId === 'loyola-pemp-staging'
+                    ? setStaffModalOpen(true)
+                    : void signInWithGoogle('faculty')
+                }
                 className="inline-flex items-center justify-center min-h-[48px] px-7 rounded-[11px] bg-[#0A84FF] hover:bg-[#0071E3] active:bg-[#0066CC] text-white text-[13.5px] font-medium tracking-[-0.01em] transition-colors whitespace-nowrap w-full md:w-auto disabled:opacity-50"
               >
                 Staff Google Sign In
@@ -231,51 +238,104 @@ export function LandingPageView() {
             </div>
           </div>
 
-          {/* Staff plain email+password test login — STAGING BUILD ONLY.
-              Hidden on live (live rules are Google-only). Lets staff UI be
-              exercised repeatedly without Google popups during testing. */}
+          {/* Staff sign-in popup — STAGING BUILD ONLY (modal with Google +
+              plain email/password test login). Live build keeps the direct
+              Google button behaviour above. */}
           {deploymentProjectId === 'loyola-pemp-staging' && (
-            <form
-              className="w-full max-w-sm flex flex-col gap-2 rounded-[11px] border border-white/[0.12] bg-black/40 p-4"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setStaffPwBusy(true);
-                try {
-                  await signInWithPassword(staffEmail, staffPassword);
-                } finally {
-                  setStaffPwBusy(false);
-                }
+            <AppleModal
+              open={staffModalOpen}
+              onClose={() => {
+                setStaffModalOpen(false);
+                setShowPassword(false);
               }}
+              labelledBy="staff-login-title"
             >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/60">
-                Staff test login (staging)
-              </span>
-              <input
-                type="email"
-                required
-                autoComplete="username"
-                value={staffEmail}
-                onChange={(e) => setStaffEmail(e.target.value)}
-                placeholder="Staff email"
-                className="w-full min-h-[44px] rounded-[10px] bg-black/50 border border-white/[0.12] px-3.5 py-2.5 text-[14px] text-white placeholder:text-white/40"
-              />
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={staffPassword}
-                onChange={(e) => setStaffPassword(e.target.value)}
-                placeholder="Password"
-                className="w-full min-h-[44px] rounded-[10px] bg-black/50 border border-white/[0.12] px-3.5 py-2.5 text-[14px] text-white placeholder:text-white/40"
-              />
-              <button
-                type="submit"
-                disabled={staffPwBusy || authLoading}
-                className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#0A84FF] hover:bg-[#0071E3] text-white text-[13.5px] font-medium transition-colors disabled:opacity-50"
-              >
-                {staffPwBusy ? 'Signing in…' : 'Staff Sign In'}
-              </button>
-            </form>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <h2
+                    id="staff-login-title"
+                    className="text-[19px] font-semibold text-on-surface"
+                  >
+                    Staff Sign In
+                  </h2>
+                  <p className="text-[13px] text-text-secondary mt-1">
+                    Use your college Google account, or the staging test account below.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={authLoading}
+                  onClick={() => void signInWithGoogle('faculty')}
+                  className="inline-flex items-center justify-center min-h-[46px] px-5 rounded-[11px] bg-[#0A84FF] hover:bg-[#0071E3] text-white text-[13.5px] font-medium tracking-[-0.01em] transition-colors w-full disabled:opacity-50"
+                >
+                  Staff Google Sign In
+                </button>
+
+                <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
+                  <span className="h-px flex-1 bg-white/[0.12]" />
+                  <span>or</span>
+                  <span className="h-px flex-1 bg-white/[0.12]" />
+                </div>
+
+                <form
+                  className="flex flex-col gap-2"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setStaffPwBusy(true);
+                    try {
+                      await signInWithPassword(staffEmail, staffPassword);
+                    } finally {
+                      setStaffPwBusy(false);
+                    }
+                  }}
+                >
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
+                    Staff test login (staging)
+                  </span>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="username"
+                    value={staffEmail}
+                    onChange={(e) => setStaffEmail(e.target.value)}
+                    placeholder="Staff email"
+                    className="w-full min-h-[44px] rounded-[10px] bg-black/50 border border-white/[0.12] px-3.5 py-2.5 text-[14px] text-on-surface placeholder:text-text-secondary"
+                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      value={staffPassword}
+                      onChange={(e) => setStaffPassword(e.target.value)}
+                      placeholder="Password"
+                      className="w-full min-h-[44px] rounded-[10px] bg-black/50 border border-white/[0.12] px-3.5 py-2.5 pr-12 text-[14px] text-on-surface placeholder:text-text-secondary"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      title={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-[8px] text-text-secondary hover:text-on-surface transition-colors"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-[18px] h-[18px]" />
+                      ) : (
+                        <Eye className="w-[18px] h-[18px]" />
+                      )}
+                    </button>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={staffPwBusy || authLoading}
+                    className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#0A84FF] hover:bg-[#0071E3] text-white text-[13.5px] font-medium transition-colors disabled:opacity-50"
+                  >
+                    {staffPwBusy ? 'Signing in…' : 'Staff Sign In'}
+                  </button>
+                </form>
+              </div>
+            </AppleModal>
           )}
         </section>
       </main>
