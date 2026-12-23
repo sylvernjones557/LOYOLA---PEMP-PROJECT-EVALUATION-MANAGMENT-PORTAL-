@@ -4,6 +4,7 @@ import { AnimatePresence } from 'motion/react';
 import { ShaderRibbonCanvas } from '../components/ShaderRibbonCanvas';
 import { HaloPolishedNotification } from '../components/ui/halo-notification';
 import { usePortal } from '../context/PortalContext';
+import { deploymentProjectId } from '../firebase';
 
 const HERO_WORDS = ['LOYOLA', 'PEMP'] as const;
 const HERO_HEADLINE = HERO_WORDS.join(' ');
@@ -19,6 +20,7 @@ export function LandingPageView() {
   const {
     publicConfig,
     signInWithGoogle,
+    signInWithPassword,
     signOutAccount,
     firebaseUser,
     authRole,
@@ -30,6 +32,9 @@ export function LandingPageView() {
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     getInitialReducedMotion()
   );
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [staffPwBusy, setStaffPwBusy] = useState(false);
   const [heroVisible, setHeroVisible] = useState<boolean>(() =>
     getInitialReducedMotion()
   );
@@ -91,7 +96,7 @@ export function LandingPageView() {
                 type="button"
                 disabled={authLoading}
                 onClick={() => void signInWithGoogle('admin')}
-                className="inline-flex items-center justify-center min-h-[38px] px-4 sm:px-5 rounded-none bg-[#6366F1] hover:bg-[#4F46E5] active:bg-[#4338CA] text-white text-[12px] font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="inline-flex items-center justify-center min-h-[38px] px-4 rounded-[9px] bg-transparent border border-white/20 hover:border-white/50 hover:bg-white/[0.05] text-white text-[12px] font-medium tracking-[-0.01em] transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 Admin Sign In
               </button>
@@ -211,7 +216,7 @@ export function LandingPageView() {
                 type="button"
                 disabled={authLoading}
                 onClick={() => void signInWithGoogle('faculty')}
-                className="inline-flex items-center justify-center min-h-[46px] px-6 sm:px-7 rounded-none bg-[#6366F1] hover:bg-[#4F46E5] active:bg-[#4338CA] text-white text-[13px] font-medium tracking-[-0.01em] transition-colors whitespace-nowrap w-full md:w-auto disabled:opacity-50"
+                className="inline-flex items-center justify-center min-h-[48px] px-7 rounded-[11px] bg-[#0A84FF] hover:bg-[#0071E3] active:bg-[#0066CC] text-white text-[13.5px] font-medium tracking-[-0.01em] transition-colors whitespace-nowrap w-full md:w-auto disabled:opacity-50"
               >
                 Staff Google Sign In
               </button>
@@ -219,12 +224,59 @@ export function LandingPageView() {
                 type="button"
                 disabled={authLoading}
                 onClick={() => void signInWithGoogle('admin')}
-                className="inline-flex items-center justify-center min-h-[46px] px-6 sm:px-7 rounded-none bg-transparent border border-white/20 hover:border-white/50 hover:bg-white/[0.05] text-white text-[13px] font-normal tracking-[-0.01em] transition-colors whitespace-nowrap w-full md:w-auto disabled:opacity-50"
+                className="inline-flex items-center justify-center min-h-[48px] px-7 rounded-[11px] bg-transparent border border-white/20 hover:border-white/50 hover:bg-white/[0.05] text-white text-[13.5px] font-medium tracking-[-0.01em] transition-colors whitespace-nowrap w-full md:w-auto disabled:opacity-50"
               >
                 Admin Google Sign In
               </button>
             </div>
           </div>
+
+          {/* Staff plain email+password test login — STAGING BUILD ONLY.
+              Hidden on live (live rules are Google-only). Lets staff UI be
+              exercised repeatedly without Google popups during testing. */}
+          {deploymentProjectId === 'loyola-pemp-staging' && (
+            <form
+              className="w-full max-w-sm flex flex-col gap-2 rounded-[11px] border border-white/[0.12] bg-black/40 p-4"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setStaffPwBusy(true);
+                try {
+                  await signInWithPassword(staffEmail, staffPassword);
+                } finally {
+                  setStaffPwBusy(false);
+                }
+              }}
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/60">
+                Staff test login (staging)
+              </span>
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={staffEmail}
+                onChange={(e) => setStaffEmail(e.target.value)}
+                placeholder="Staff email"
+                className="w-full min-h-[44px] rounded-[10px] bg-black/50 border border-white/[0.12] px-3.5 py-2.5 text-[14px] text-white placeholder:text-white/40"
+              />
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={staffPassword}
+                onChange={(e) => setStaffPassword(e.target.value)}
+                placeholder="Password"
+                className="w-full min-h-[44px] rounded-[10px] bg-black/50 border border-white/[0.12] px-3.5 py-2.5 text-[14px] text-white placeholder:text-white/40"
+              />
+              <button
+                type="submit"
+                disabled={staffPwBusy || authLoading}
+                className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#0A84FF] hover:bg-[#0071E3] text-white text-[13.5px] font-medium transition-colors disabled:opacity-50"
+              >
+                {staffPwBusy ? 'Signing in…' : 'Staff Sign In'}
+              </button>
+            </form>
+          )}
         </section>
       </main>
     </div>

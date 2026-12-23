@@ -25,6 +25,8 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+/** Effective Firebase project id for this build (live vs staging). */
+export const deploymentProjectId: string = firebaseConfig.projectId;
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();

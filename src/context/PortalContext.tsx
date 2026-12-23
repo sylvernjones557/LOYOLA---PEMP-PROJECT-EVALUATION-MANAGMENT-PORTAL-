@@ -12,6 +12,7 @@ import {
   User,
   getRedirectResult,
   onAuthStateChanged,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -141,6 +142,8 @@ interface PortalContextValue {
   loginError: string | null;
   clearLoginError: () => void;
   signInWithGoogle: (intent: 'admin' | 'faculty') => Promise<void>;
+  /** Plain email+password sign-in (staff test login; staging build only UI). */
+  signInWithPassword: (email: string, password: string) => Promise<void>;
   signOutAccount: () => Promise<void>;
 
   publicConfig: PortalPublicConfig;
@@ -1572,6 +1575,26 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
     []
   );
 
+  // Plain email+password sign-in for staff test accounts. The UI form is
+  // rendered only on the staging build (deploymentProjectId check in
+  // LandingPageView); role resolution afterwards is identical to Google
+  // sign-in (roster staff match + admin-session lease). The live build
+  // never shows this form, and live rules remain Google-only.
+  const signInWithPassword = useCallback(async (email: string, password: string) => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setLoginError('You appear to be offline. Reconnect to sign in.');
+      return;
+    }
+    setLoginError(null);
+    pendingIntentRef.current = 'faculty';
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+    } catch (err) {
+      pendingIntentRef.current = null;
+      setLoginError(formatFirebaseError(err, 'Unable to complete staff sign-in.'));
+    }
+  }, []);
+
   const signOutAccount = useCallback(async () => {
     if (isAdminAccount) {
       try {
@@ -2685,6 +2708,7 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       loginError,
       clearLoginError,
       signInWithGoogle,
+      signInWithPassword,
       signOutAccount,
       publicConfig,
       batches,
@@ -2750,6 +2774,7 @@ function PortalProviderInner({ children }: { children: React.ReactNode }) {
       loginError,
       clearLoginError,
       signInWithGoogle,
+      signInWithPassword,
       signOutAccount,
       publicConfig,
       batches,
