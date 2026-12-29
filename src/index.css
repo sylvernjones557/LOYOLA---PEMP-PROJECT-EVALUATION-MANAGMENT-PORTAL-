@@ -820,3 +820,145 @@
   font-size: 12.5px;
   color: var(--sc-text);
 }
+
+/* ==========================================================================
+   Admin-only Notion-style design experiment (2026-12-28, unlive)
+   Reference: DESIGN-NOTION.md (Notion design-system analysis).
+   Scoped strictly to .admin-notion-exp (set in LayoutShell only when admin
+   toggles "Notion UI: ON"). Staff/Student/Landing are never affected, and
+   toggling OFF restores the original dark admin UI instantly.
+   ========================================================================== */
+.admin-notion-exp {
+  --nt-primary: #5645d4;
+  --nt-primary-pressed: #4534b3;
+  --nt-navy: #0a1530;
+  --nt-canvas: #ffffff;
+  --nt-surface: #f6f5f4;
+  --nt-hairline: #e5e3df;
+  --nt-hairline-strong: #c8c4be;
+  --nt-ink: #37352f;
+  --nt-slate: #5d5b54;
+  --nt-steel: #787671;
+  --nt-link: #0075de;
+  --nt-success: #1aae39;
+  --nt-warning: #dd5b00;
+  --nt-error: #e03131;
+  --nt-tint-peach: #ffe8d4;
+  --nt-tint-rose: #fde0ec;
+  --nt-tint-mint: #d9f3e1;
+  --nt-tint-lavender: #e6e0f5;
+  --nt-tint-sky: #dcecfa;
+  --nt-tint-yellow: #fef7d6;
+  font-family: "Notion Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--nt-ink);
+}
+.admin-notion-exp .apple-chrome-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(12px);
+  border-color: var(--nt-hairline) !important;
+  box-shadow: none !important;
+}
+.admin-notion-exp .apple-card {
+  background: var(--nt-canvas) !important;
+  border: 1px solid var(--nt-hairline) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px rgba(15, 15, 15, 0.05) !important;
+  color: var(--nt-ink);
+}
+.admin-notion-exp .apple-surface-inset {
+  background: var(--nt-surface) !important;
+  border: 1px solid var(--nt-hairline) !important;
+  color: var(--nt-ink);
+}
+.admin-notion-exp .apple-btn-primary {
+  background: var(--nt-primary) !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+.admin-notion-exp .apple-btn-primary:hover:not(:disabled) {
+  background: var(--nt-primary-pressed) !important;
+}
+.admin-notion-exp .apple-btn-secondary {
+  background: var(--nt-canvas) !important;
+  color: var(--nt-ink) !important;
+  border: 1px solid var(--nt-hairline-strong) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+.admin-notion-exp .apple-btn-secondary:hover:not(:disabled) {
+  background: var(--nt-surface) !important;
+}
+.admin-notion-exp .text-on-surface,
+.admin-notion-exp .text-foreground {
+  color: var(--nt-ink) !important;
+}
+.admin-notion-exp .text-text-secondary,
+.admin-notion-exp .text-muted-foreground {
+  color: var(--nt-slate) !important;
+}
+.admin-notion-exp .text-\[\#0A84FF\],
+.admin-notion-exp .text-\[\#7DBCFF\] {
+  color: var(--nt-link) !important;
+}
+.admin-notion-exp .text-success { color: var(--nt-success) !important; }
+.admin-notion-exp .text-warning { color: var(--nt-warning) !important; }
+.admin-notion-exp .text-danger { color: var(--nt-error) !important; }
+.admin-notion-exp input,
+.admin-notion-exp select,
+.admin-notion-exp textarea {
+  background: var(--nt-canvas) !important;
+  color: var(--nt-ink) !important;
+  border: 1px solid var(--nt-hairline-strong) !important;
+  border-radius: 8px !important;
+  min-height: 44px;
+}
+.admin-notion-exp input:focus,
+.admin-notion-exp select:focus,
+.admin-notion-exp textarea:focus {
+  border: 2px solid var(--nt-primary) !important;
+  outline: none !important;
+}
+.admin-notion-exp .badge-glow,
+.admin-notion-exp .card-flow,
+.admin-notion-exp .halo-btn-running {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  animation: none !important;
+}
+.admin-notion-exp .badge-glow::before,
+.admin-notion-exp .badge-glow::after {
+  opacity: 0 !important;
+}
+/* Compact navy hero band echoing the DESIGN-NOTION.md hero language with
+   pastel sticky-note dots. Only appears in the admin experiment. */
+.admin-notion-exp .nt-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--nt-navy);
+  color: #ffffff;
+  box-shadow: rgba(15, 15, 15, 0.2) 0px 24px 48px -8px;
+}
+.admin-notion-exp .nt-notice-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  flex: 0 0 auto;
+}
+.admin-notion-exp .nt-dot-pink { background: #ff64c8; }
+.admin-notion-exp .nt-dot-yellow { background: #f5d75e; }
+.admin-notion-exp .nt-dot-blue { background: #2a9d99; }
+.admin-notion-exp .nt-notice-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.admin-notion-exp .nt-notice-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #a4a097;
+}

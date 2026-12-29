@@ -48,6 +48,26 @@ export function LayoutShell({ children }: LayoutShellProps) {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(true);
+  // Admin-only reversible Notion-design experiment (see DESIGN-NOTION.md).
+  // Off by default; never affects Staff, Student, or Landing surfaces.
+  const [notionExp, setNotionExp] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('pemp-admin-notion-exp') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleNotionExp = () => {
+    setNotionExp((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('pemp-admin-notion-exp', next ? '1' : '0');
+      } catch {
+        /* storage unavailable — applies this session only */
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -64,6 +84,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
   }, [mobileMenuOpen]);
 
   const isAdminView = activeWorkspaceRole === 'admin';
+  const notionEnabled = isAdminView && notionExp;
   const canSwitchRole = Boolean(isAdminAccount && matchedFaculty && matchedFaculty.active);
 
   // Full-canvas master board (no left sidebar) when admin has not entered a batch
@@ -163,9 +184,13 @@ export function LayoutShell({ children }: LayoutShellProps) {
 
   return (
     <div
-      className="min-h-screen flex bg-background text-on-background print-reset"
+      className={`min-h-screen flex bg-background text-on-background print-reset ${
+        notionEnabled ? 'admin-notion-exp' : ''
+      }`}
       style={
-        isAdminView
+        notionEnabled
+          ? { backgroundColor: '#ffffff' }
+          : isAdminView
           ? {
               backgroundImage:
                 'radial-gradient(ellipse 75% 35% at 50% -5%, rgba(10, 132, 255, 0.09), transparent 70%)',
@@ -425,6 +450,21 @@ export function LayoutShell({ children }: LayoutShellProps) {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            {isAdminView && (
+              <button
+                type="button"
+                onClick={toggleNotionExp}
+                aria-pressed={notionEnabled}
+                title="Toggle Notion-style admin experiment (admin only, reversible)"
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] text-[12px] font-medium border transition-colors ${
+                  notionEnabled
+                    ? 'bg-[#5645d4] text-white border-[#5645d4]'
+                    : 'border-white/[0.16] text-text-secondary hover:text-on-surface hover:bg-white/[0.06]'
+                }`}
+              >
+                <span>{notionEnabled ? 'Notion UI: ON' : 'Notion UI: OFF'}</span>
+              </button>
+            )}
             {isMasterAdminCanvas ? (
               <>
                 <button
@@ -802,6 +842,19 @@ export function LayoutShell({ children }: LayoutShellProps) {
         )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+          {notionEnabled && (
+            <div className="nt-notice mb-5">
+              <span className="nt-notice-dot nt-dot-pink" />
+              <span className="nt-notice-dot nt-dot-yellow" />
+              <span className="nt-notice-dot nt-dot-blue" />
+              <div className="min-w-0">
+                <p className="nt-notice-title">Notion-style admin experiment</p>
+                <p className="nt-notice-sub">
+                  Admin panel only · based on DESIGN-NOTION.md · reversible via “Notion UI: ON” above
+                </p>
+              </div>
+            </div>
+          )}
           <AnimatePresence>
             {!isOnline && (
               <HaloPolishedNotification
